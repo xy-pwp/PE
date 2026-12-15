@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>棱镜回响 PRISM ECHO · 网页版</title>
+<style>* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #04060c; overflow: hidden; font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif; color: #e9f2ff; user-select: none; }
+canvas#game { position: fixed; left: 0; top: 0; display: block; }
+#hud { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+#topbar { position: relative; height: 100px; padding: 10px 26px 0; background: linear-gradient(180deg, rgba(4,8,16,0.95), rgba(4,8,16,0.55) 78%, transparent); }
+.hpwrap { display: flex; align-items: center; gap: 12px; }
+.hplabel { font-size: 12px; letter-spacing: 2px; color: #8fa8c9; width: 70px; }
+.hpbar { flex: 1; height: 16px; background: rgba(40,60,90,0.55); border: 1px solid rgba(120,160,200,0.35); position: relative; overflow: hidden; }
+#hpFill { height: 100%; width: 100%; background: linear-gradient(90deg, #4fe3c1, #6cffa8); transition: width 0.12s linear; }
+#hpText { font-size: 13px; width: 96px; text-align: right; color: #bff7d6; }
+.toprow { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 6px; font-size: 12px; color: #8fa8c9; }
+.topcenter { text-align: center; flex: 1; }
+.topcenter .wv { font-size: 22px; font-weight: 700; color: #e9f2ff; letter-spacing: 2px; }
+.topcenter .wn { font-size: 12px; color: #8df3ff; margin-top: 2px; }
+.xpbar { height: 6px; width: 420px; margin: 4px auto 0; background: rgba(40,60,90,0.5); border: 1px solid rgba(120,160,200,0.25); }
+#xpFill { height: 100%; width: 0; background: linear-gradient(90deg, #8df3ff, #b28dff); }
+.topside { font-size: 12px; line-height: 1.7; min-width: 190px; }
+.topside.right { text-align: right; }
+#bossBar { display: none; position: absolute; left: 50%; top: 104px; transform: translateX(-50%); width: 560px; pointer-events: none; }
+#bossName { text-align: center; font-size: 14px; font-weight: 700; color: #ff8fc0; letter-spacing: 2px; margin-bottom: 4px; }
+.bossTrack { height: 10px; background: rgba(40,20,40,0.7); border: 1px solid rgba(255,110,170,0.45); }
+#bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff3d7f, #ff8fc0); }
+#bottom { padding: 0 16px 12px; display: flex; align-items: flex-end; gap: 14px; }
+#hand { display: flex; gap: 10px; flex: 1; justify-content: center; pointer-events: auto; }
+.card { width: 128px; height: 196px; background: linear-gradient(180deg, rgba(16,24,44,0.97), rgba(9,14,28,0.97)); border: 1.5px solid rgba(120,160,200,0.35); border-radius: 4px; padding: 8px 8px 6px; position: relative; cursor: pointer; transition: transform 0.1s, border-color 0.1s; display: flex; flex-direction: column; align-items: center; }
+.card:hover { transform: translateY(-8px); border-color: #8df3ff; }
+.card.selected { transform: translateY(-14px); box-shadow: 0 0 18px rgba(141,243,255,0.45); border-color: #8df3ff; }
+.card.unaffordable { opacity: 0.45; filter: saturate(0.5); }
+.card.big { width: 190px; height: 280px; cursor: pointer; }
+.card .cost { position: absolute; left: 8px; top: 6px; width: 22px; height: 22px; line-height: 20px; text-align: center; font-weight: 700; font-size: 13px; color: #8df3ff; border: 1.5px solid #8df3ff; border-radius: 4px; background: rgba(141,243,255,0.08); transform: rotate(45deg); }
+.card .cost { padding-left: 0; }
+.card .cicon { width: 42px; height: 42px; margin-top: 14px; }
+.card .cicon svg { width: 100%; height: 100%; }
+.card .cname { font-size: 15px; font-weight: 700; margin-top: 4px; letter-spacing: 1px; }
+.card .cline { font-size: 10px; color: #67f5ff; margin-top: 2px; }
+.card .rar { opacity: 0.9; }
+.card .cdesc { font-size: 10.5px; line-height: 1.45; color: #b8c8de; text-align: center; margin-top: 5px; }
+.card .ckey { position: absolute; bottom: 5px; right: 8px; font-size: 10px; color: #6d84a3; }
+#energyBox { width: 190px; padding: 10px 12px; border: 1px solid rgba(120,160,200,0.3); background: rgba(6,10,20,0.92); pointer-events: auto; }
+#energyBox .etitle { font-size: 12px; color: #8fa8c9; letter-spacing: 1px; }
+#energyPips { display: flex; gap: 5px; margin: 8px 0 6px; }
+.pip { width: 16px; height: 16px; transform: rotate(45deg); border: 1.5px solid rgba(141,243,255,0.5); background: rgba(141,243,255,0.06); }
+.pip.on { background: #5ee6ff; box-shadow: 0 0 8px rgba(94,230,255,0.7); }
+#energyText { font-size: 12px; color: #bfe9ff; }
+#energyBox .hint { font-size: 10px; color: #6d84a3; margin-top: 6px; line-height: 1.6; }
+#toasts { position: fixed; left: 50%; top: 220px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.toast { padding: 6px 18px; border: 1px solid #8df3ff; background: rgba(4,8,16,0.85); font-size: 14px; font-weight: 600; letter-spacing: 1px; }
+#overlay, #endScreen, #pauseScreen, #titleScreen, #selectScreen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(3,6,12,0.86); z-index: 20; }
+#titleScreen { background: radial-gradient(circle at 50% 35%, rgba(20,40,70,0.55), rgba(3,6,12,0.97) 70%); }
+.logo { font-size: 86px; font-weight: 900; letter-spacing: 12px; color: #e9f2ff; text-shadow: 0 0 40px rgba(103,245,255,0.5); }
+.logoEn { font-size: 18px; letter-spacing: 10px; color: #8df3ff; margin-top: 4px; }
+.tagline { margin-top: 18px; color: #8fa8c9; font-size: 15px; letter-spacing: 2px; }
+.btn { min-width: 210px; padding: 11px 26px; margin-top: 12px; font-size: 17px; font-weight: 700; letter-spacing: 3px; color: #e9f2ff; background: rgba(14,28,48,0.9); border: 1.5px solid rgba(103,245,255,0.55); cursor: pointer; transition: all 0.12s; font-family: inherit; }
+.btn:hover { background: rgba(30,60,90,0.95); border-color: #8df3ff; box-shadow: 0 0 18px rgba(103,245,255,0.35); }
+.btn.pink { border-color: rgba(255,94,219,0.6); }
+.btn.gold { border-color: rgba(255,209,102,0.65); color: #ffe2a3; }
+.titleRow { display: flex; gap: 24px; margin-top: 26px; }
+.version { position: absolute; bottom: 22px; color: #566a86; font-size: 12px; letter-spacing: 1px; }
+#selectScreen h2 { font-size: 34px; letter-spacing: 6px; margin: 0 0 8px; }
+.modeRow { display: flex; gap: 18px; margin-top: 18px; }
+.modeCard { width: 240px; padding: 18px; border: 1.5px solid rgba(120,160,200,0.35); background: rgba(10,16,30,0.9); cursor: pointer; text-align: center; }
+.modeCard.active { border-color: #8df3ff; box-shadow: 0 0 22px rgba(103,245,255,0.3); }
+.modeCard h3 { margin: 0 0 8px; font-size: 20px; letter-spacing: 3px; }
+.modeCard p { margin: 0; font-size: 12.5px; color: #9fb3cc; line-height: 1.7; }
+.banner { font-size: 14px; color: #8fa8c9; margin-bottom: 10px; letter-spacing: 2px; }
+#overlay { z-index: 30; background: rgba(3,6,12,0.9); }
+#overlayTitle { font-size: 30px; font-weight: 800; letter-spacing: 4px; }
+#overlaySub { color: #8fa8c9; margin: 8px 0 20px; font-size: 14px; }
+.choices { display: flex; gap: 18px; }
+.upg { width: 240px; padding: 20px 18px; border: 1.5px solid #8df3ff; background: rgba(10,18,34,0.95); cursor: pointer; transition: transform 0.1s, box-shadow 0.1s; }
+.upg:hover { transform: translateY(-6px); box-shadow: 0 0 22px rgba(103,245,255,0.3); }
+.uname { font-size: 19px; font-weight: 700; letter-spacing: 1px; color: #e9f2ff; }
+.udesc { font-size: 13px; color: #a9bcd6; line-height: 1.7; margin-top: 10px; }
+#endTitle { font-size: 52px; font-weight: 900; letter-spacing: 8px; }
+#endSub { color: #9fb3cc; margin: 14px 0 22px; font-size: 16px; }
+#pauseScreen h2 { font-size: 36px; letter-spacing: 8px; margin-bottom: 18px; }
+/* ===== v7 systems panel ===== */
+#panel { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2,5,12,0.82); z-index: 30; }
+.panelBox { width: 1180px; max-width: 94vw; max-height: 90vh; overflow-y: auto; background: linear-gradient(180deg, rgba(14,20,36,0.98), rgba(8,12,24,0.98)); border: 1px solid rgba(120,160,200,0.35); border-radius: 6px; padding: 22px 26px; box-shadow: 0 0 40px rgba(0,0,0,0.6); }
+#panelTitle { font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #e9f2ff; }
+#panelSub { font-size: 13px; color: #8fa8c9; margin: 6px 0 14px; min-height: 18px; }
+#panelFoot { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn.purple { border-color: rgba(178,141,255,0.7); color: #d9c8ff; }
+.btn.small { padding: 5px 12px; font-size: 13px; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.optGrid { display: flex; flex-wrap: wrap; gap: 12px; }
+.optCard { width: 212px; min-height: 96px; padding: 12px; border: 1.5px solid rgba(120,160,200,0.35); border-radius: 5px; background: rgba(12,18,34,0.92); cursor: pointer; }
+.optCard:hover { border-color: #8df3ff; }
+.optCard.sel { border-color: #ffd166; box-shadow: 0 0 14px rgba(255,209,102,0.35); }
+.optCard.disabled { opacity: 0.45; cursor: default; }
+.optName { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.optTag { font-size: 11px; color: #8fa8c9; letter-spacing: 1px; }
+.optDesc { font-size: 12px; color: #b9c9dd; line-height: 1.5; margin-top: 4px; white-space: pre-wrap; }
+.optCost { font-size: 12px; color: #ffd166; margin-top: 6px; }
+.shopRow { display: flex; gap: 12px; flex-wrap: wrap; }
+.ownedLine { font-size: 12px; color: #b9c9dd; margin-top: 8px; line-height: 1.7; }
+.ownedLine span { display: inline-block; margin-right: 10px; }
+.chip { display: inline-block; padding: 1px 6px; border: 1px solid rgba(120,160,200,0.4); border-radius: 3px; font-size: 11px; margin-right: 4px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="topbar">
+    <div class="hpwrap"><div class="hplabel">主角生命</div><div class="hpbar"><div id="hpFill"></div></div><div id="hpText">100 / 100</div></div>
+    <div class="toprow">
+      <div class="topside"><span id="levelText">Lv.1</span> · <span id="diffText">普通 · 生存</span><br><span id="timeText">00:00</span> · <span id="killText">击杀 0</span> · <span id="enemyText">敌人 0</span></div>
+      <div class="topcenter"><div class="wv" id="waveText">WAVE 01 / 08</div><div class="wn" id="waveName"></div><div class="xpbar"><div id="xpFill"></div></div></div>
+      <div class="topside right">棱晶 <span id="curText">0</span><br>WASD 移动 · Space 冲刺<br>1-5 选牌 · 右键取消 · Esc 暂停</div>
+    </div>
+    <div id="bossBar"><div id="bossName"></div><div class="bossTrack"><div id="bossFill"></div></div></div>
+  </div>
+  <div id="bottom">
+    <div id="hand"></div>
+    <div id="energyBox">
+      <div class="etitle">棱能</div>
+      <div id="energyPips"></div>
+      <div id="energyText">4.0 / 6</div>
+      <div class="hint">点击手牌后再点击战场施放<br>塔：同名靠近可升级 Lv.4</div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<div id="titleScreen">
+  <div class="logo">棱镜回响</div>
+  <div class="logoEn">P R I S M &nbsp; E C H O</div>
+  <div class="tagline">四面受敌生存 × 自动开火 × 构筑棱塔 × 七元素克制</div>
+  <div class="titleRow">
+    <button class="btn" id="startBtn">开始回响</button>
+    <button class="btn gold" id="diffBtn">难度：普通</button>
+  </div>
+  <div class="titleRow">
+    <button class="btn purple" id="metaBtn">局外成长 · 棱镜档案</button>
+    <button class="btn" id="codexBtn">进化图鉴</button>
+  </div>
+  <div class="titleRow"><button class="btn pink" id="quitTitleBtn">离开棱境</button></div>
+  <div class="version" id="metaShards">回响棱晶 0 · 网页重制版</div>
+</div>
+
+<div id="selectScreen">
+  <h2>选择模式</h2>
+  <div class="banner">八波敌人，击败最终首领即可守住棱镜</div>
+  <div class="modeRow">
+    <div class="modeCard active" data-mode="survivor"><h3>生存</h3><p>本轮限定 · 八波攻势<br>击败第 8 波首领获胜</p></div>
+    <div class="modeCard" data-mode="endless"><h3>无尽</h3><p>首领无穷无尽<br>每击败一次，下一轮更强</p></div>
+  </div>
+  <div class="titleRow">
+    <button class="btn" id="confirmModeBtn">进入棱镜</button>
+    <button class="btn gold" id="diffBtn2">难度：普通</button>
+    <button class="btn pink" id="backTitleBtn">返回</button>
+  </div>
+</div>
+
+<div id="overlay"><div id="overlayTitle"></div><div id="overlaySub"></div><div class="choices" id="overlayChoices"></div></div>
+
+<div id="panel"><div class="panelBox"><div id="panelTitle"></div><div id="panelSub"></div><div id="panelBody"></div><div id="panelFoot"></div></div></div>
+
+<div id="pauseScreen"><h2>暂停</h2><button class="btn" id="resumeBtn">继续</button><button class="btn pink" id="quitPauseBtn">返回标题</button></div>
+
+<div id="endScreen"><div id="endTitle"></div><div id="endSub"></div><button class="btn" id="retryBtn">再来一次</button><button class="btn pink" id="backTitleBtn2">返回标题</button></div>
+
+<script>
+const DATA = {"elements":{"aether":{"beats":"edge","blurb":"以太磨亮棱刃","color":"#8fffc4","glyph":"✦","name":"以太"},"cycle":{"beats":"wall","blurb":"循环绕开壁面","color":"#6cffa8","glyph":"○","name":"环"},"edge":{"beats":"cycle","blurb":"锐角切开闭环","color":"#67f5ff","glyph":"△","name":"刃"},"entropy":{"beats":"void","blurb":"熵蚀吞没虚空","color":"#ff5edb","glyph":"⬡","name":"熵"},"prism":{"beats":"","blurb":"棱镜折射所有属性","color":"#e9f2ff","glyph":"◇","name":"棱"},"star":{"beats":"entropy","blurb":"星芒照穿熵雾","color":"#ffd166","glyph":"☆","name":"星"},"void":{"beats":"aether","blurb":"虚空折去以太","color":"#8a7bff","glyph":"◌","name":"虚"},"wall":{"beats":"star","blurb":"平面压住星芒","color":"#9a7bff","glyph":"□","name":"壁"}},"towers":{"aether_bloom":{"color":"#8fffc4","damage":10,"desc":"持续减速并灼烧，克制刃","element":"aether","hp":215,"interval":0.46,"kind":"aura","name":"以太绽放塔","range":205,"shape":"ring","slow":0.24},"arc":{"color":"#ffb45a","damage":18,"desc":"连锁跳跃攻击多个敌人","element":"star","hp":175,"interval":1.35,"kind":"chain","name":"电弧棱塔","range":235,"shape":"star"},"bulwark":{"color":"#b49cff","damage":7,"desc":"超高生命，荆棘范围反伤","element":"wall","hp":680,"interval":2.1,"kind":"wall","name":"重棱壁垒","range":112,"shape":"hex"},"cannon":{"aoe":128,"color":"#ff8f4d","damage":78,"desc":"超重炮击，巨大范围爆炸","element":"wall","hp":260,"interval":2.8,"kind":"mortar","name":"重型加农棱炮","range":340,"shape":"hex"},"chrono_array":{"color":"#b49cff","damage":14,"desc":"牵引并减速，虚空克制以太","element":"void","hp":225,"interval":1.18,"kind":"gravity","name":"时序棱阵","range":265,"shape":"ring"},"flak":{"aoe":58,"color":"#ff5edb","damage":24,"desc":"高速散花弹，持续范围压制","element":"star","hp":205,"interval":1.05,"kind":"mortar","name":"散花棱炮","range":252,"shape":"square"},"forge_obelisk":{"color":"#ffd166","damage":0,"desc":"高速修复范围内所有棱塔","element":"aether","hp":270,"interval":1.15,"kind":"repair","name":"锻造方尖碑","range":260,"shape":"hex"},"gravity":{"color":"#8a7bff","damage":10,"desc":"把敌人拖向井心并减速","element":"cycle","hp":215,"interval":1.35,"kind":"gravity","name":"引力棱井","range":235,"shape":"ring"},"rail":{"color":"#56e0ff","damage":92,"desc":"超远磁轨贯穿，单发爆发极高","element":"edge","hp":230,"interval":2.9,"kind":"beam","name":"磁轨棱炮","range":390,"shape":"square"},"repair":{"color":"#6cffa8","damage":0,"desc":"修复范围内所有棱塔","element":"star","hp":200,"interval":1.55,"kind":"repair","name":"棱镜修复塔","range":235,"shape":"hex"},"ring":{"color":"#6cffa8","damage":6,"desc":"持续减速并灼烧","element":"cycle","hp":150,"interval":0.5,"kind":"aura","name":"环相力场","range":158,"shape":"ring","slow":0.42},"sniper":{"color":"#8fffc4","damage":118,"desc":"全场狙击，单点处决","element":"edge","hp":165,"interval":3.1,"kind":"sniper","name":"长棱狙击塔","range":520,"shape":"triangle"},"square":{"aoe":72,"color":"#9a7bff","damage":30,"desc":"范围爆破，清理集群","element":"wall","hp":220,"interval":1.85,"kind":"mortar","name":"方阵迫击","range":270,"shape":"square"},"star":{"color":"#ffd166","damage":44,"desc":"贯穿直线的毁灭光束","element":"star","hp":190,"interval":2.45,"kind":"beam","name":"星轨光束","range":330,"shape":"star"},"tri":{"color":"#67f5ff","damage":14,"desc":"高速单体射线","element":"edge","hp":160,"interval":0.82,"kind":"bolt","name":"三角棱塔","range":215,"shape":"triangle"},"venom":{"color":"#a6ff5e","damage":20,"desc":"范围毒蚀，持续掉血","element":"entropy","hp":175,"interval":0.95,"kind":"venom","name":"蚀棱毒塔","range":215,"shape":"ring"},"void_lance":{"color":"#8a7bff","damage":56,"desc":"超远虚空贯穿，克制以太","element":"void","hp":185,"interval":2.15,"kind":"beam","name":"虚空长矛塔","range":370,"shape":"triangle"}},"units":{"aether_mage":{"color":"#8fffc4","damage":22,"element":"aether","hp":88,"interval":1.05,"name":"以太术士","projectile_speed":500,"range":300,"ranged":true,"shape":"star","size":15,"speed":82,"team":"ally","xp":0},"archer":{"color":"#ffd166","damage":12,"element":"star","hp":66,"interval":1.2,"name":"投棱手","projectile_speed":520,"range":255,"ranged":true,"shape":"diamond","size":14,"speed":86,"team":"ally","xp":0},"berserker":{"color":"#ff7b5a","damage":21,"element":"edge","hp":138,"interval":0.52,"name":"狂战棱卫","range":46,"shape":"triangle","size":17,"speed":154,"team":"ally","xp":0},"bomber":{"color":"#ff5edb","damage":42,"element":"entropy","hp":48,"interval":0.6,"name":"裂爆棱虫","range":40,"shape":"diamond","size":14,"speed":170,"suicide":true,"team":"ally","xp":0},"colossus":{"aoe":72,"color":"#9a7bff","damage":34,"element":"wall","hp":360,"interval":1.55,"name":"裂地巨像","range":68,"shape":"hex","size":27,"speed":58,"team":"ally","xp":0},"forge_marine":{"color":"#ffd166","damage":34,"element":"wall","hp":260,"interval":0.9,"name":"锻造陆战兵","range":56,"shape":"square","size":21,"speed":96,"team":"ally","xp":0},"gunner":{"color":"#56e0ff","damage":28,"element":"star","hp":78,"interval":1.6,"name":"棱炮手","projectile_speed":430,"range":292,"ranged":true,"shape":"square","size":15,"speed":80,"team":"ally","xp":0},"hound":{"color":"#ff3f6d","damage":11,"element":"edge","hp":58,"interval":0.72,"name":"裂齿猎犬","range":42,"shape":"triangle","size":12,"speed":205,"team":"enemy","xp":2},"juggernaut":{"aoe":66,"color":"#ff5edb","damage":24,"element":"wall","hp":270,"interval":1.3,"name":"破阵巨像","range":64,"shape":"hex","size":25,"speed":62,"team":"enemy","xp":4},"mortar_ally":{"aoe":66,"color":"#ff8f4d","damage":24,"element":"wall","hp":92,"interval":2.1,"name":"迫击棱卫","projectile_speed":380,"range":245,"ranged":true,"shape":"hex","size":17,"speed":76,"team":"ally","xp":0},"raider":{"color":"#ff5d73","damage":12,"element":"edge","hp":82,"interval":0.8,"name":"游荡者","range":46,"shape":"diamond","size":15,"speed":148,"team":"enemy","xp":2},"reaver":{"color":"#ff3f8f","damage":21,"element":"entropy","hp":145,"interval":0.88,"name":"裂阵劫掠者","range":52,"shape":"square","size":18,"speed":138,"team":"enemy","xp":4},"sentinel":{"color":"#8fffc4","damage":17,"element":"star","hp":96,"interval":0.42,"name":"棱镜哨兵","projectile_speed":620,"range":330,"ranged":true,"shape":"star","size":16,"speed":72,"team":"ally","xp":0},"shieldbearer":{"color":"#6cffa8","damage":9,"element":"cycle","guardian":true,"hp":250,"interval":1.35,"name":"六角盾卫","range":58,"shape":"hex","size":21,"speed":82,"team":"ally","xp":0},"skirmisher":{"color":"#ff9f5a","damage":10,"element":"star","hp":60,"interval":1.4,"name":"掷矛者","projectile_speed":300,"range":270,"ranged":true,"shape":"triangle","size":14,"speed":96,"team":"enemy","xp":2},"spearman":{"color":"#6cffa8","damage":19,"element":"edge","hp":82,"interval":1.02,"name":"棱枪兵","range":82,"shape":"triangle","size":15,"speed":116,"team":"ally","xp":0},"spitter":{"color":"#b96bff","damage":13,"element":"entropy","hp":88,"interval":1.5,"name":"腐棱喷吐者","projectile_speed":285,"range":285,"ranged":true,"shape":"diamond","size":15,"speed":88,"team":"enemy","xp":3},"swordsman":{"color":"#67f5ff","damage":14,"element":"edge","hp":115,"interval":0.72,"name":"方阵剑士","range":50,"shape":"square","size":16,"speed":124,"team":"ally","xp":0},"vanguard":{"aoe":54,"color":"#ff5edb","damage":38,"element":"entropy","hp":310,"interval":0.82,"name":"先驱棱卫","range":60,"shape":"hex","size":24,"speed":132,"team":"ally","xp":0},"void_guard":{"aoe":48,"color":"#8a7bff","damage":30,"element":"void","guardian":true,"hp":420,"interval":1.18,"name":"虚空守卫","range":64,"shape":"hex","size":26,"speed":66,"team":"ally","xp":0}},"cards":{"arc_chain":{"accent":"#ffb45a","category":"spell","cost":2,"desc":"释放连锁电弧。\n最多跳跃 3 个敌人。","flavor":"接触，就是最短暂的同盟。","line":"法术 · 连锁","name":"电弧链","radius":180,"rarity":"uncommon","shape":"star","target":"ground"},"arc_tower":{"accent":"#ffb45a","category":"tower","cost":2,"desc":"建造电弧棱塔。\n闪电在敌人之间跳跃。","flavor":"一条闪电，不愿意独自旅行。","line":"防御塔 · 连锁","name":"电弧棱塔","rarity":"uncommon","shape":"star","tower":"arc"},"bulwark_tower":{"accent":"#b49cff","category":"tower","cost":2,"desc":"建造重棱壁垒。\n高生命，荆棘震击周围。","flavor":"有时候，最好的攻击是不让路。","line":"防御塔 · 壁垒","name":"重棱壁垒","rarity":"uncommon","shape":"hex","tower":"bulwark"},"cannon_tower":{"accent":"#ff8f4d","category":"tower","cost":3,"desc":"建造重型加农棱炮。\n超远射程与巨大爆炸。","flavor":"有些问题，只需要一发更重的答案。","line":"防御塔 · 重炮","name":"重型加农棱炮","rarity":"rare","shape":"hex","tower":"cannon"},"flak_tower":{"accent":"#ff5edb","category":"tower","cost":2,"desc":"建造散花棱炮。\n高速小范围弹幕压制。","flavor":"把一枚炮弹拆成很多个坏消息。","line":"防御塔 · 速射炮","name":"散花棱炮","rarity":"uncommon","shape":"square","tower":"flak"},"fractal_burst":{"accent":"#ff5edb","category":"spell","cost":2,"desc":"在鼠标处引发半径 116 的爆裂。\n造成 40 点范围伤害。","flavor":"一条线裂开，就是无数条线。","line":"法术 · 范围","name":"碎形爆裂","radius":116,"rarity":"uncommon","shape":"star","target":"ground"},"frost_ring":{"accent":"#67f5ff","category":"spell","cost":2,"desc":"冻结范围内敌人 1.2 秒。\n并施加强减速。","flavor":"时间在圆里打了个结。","line":"法术 · 控制","name":"霜环","radius":145,"rarity":"rare","shape":"ring","target":"ground"},"gravity_tower":{"accent":"#8a7bff","category":"tower","cost":2,"desc":"建造引力棱井。\n把敌人拖向井心并减速。","flavor":"逃逸速度，是这里最贵的奢侈品。","line":"防御塔 · 控制","name":"引力棱井","rarity":"rare","shape":"ring","tower":"gravity"},"gravity_well":{"accent":"#9a7bff","category":"spell","cost":2,"desc":"生成持续 3.5 秒的引力井。\n牵引并灼烧敌人。","flavor":"所有逃离，都先经过中心。","line":"法术 · 控制","name":"引力井","radius":155,"rarity":"rare","shape":"ring","target":"ground"},"overclock":{"accent":"#ffd166","category":"spell","cost":2,"desc":"所有防御塔攻速 +75%。\n持续 8 秒。","flavor":"把安全阈值丢进火里。","line":"法术 · 全局","name":"超频协议","rarity":"uncommon","shape":"triangle","target":"global"},"pentagram_cage":{"accent":"#ff5edb","category":"spell","cost":2,"desc":"束缚半径 128 内的敌人 2.5 秒。\n并造成 14 点伤害。","flavor":"五个角，刚好关住一个噩梦。","line":"法术 · 束缚","name":"五芒牢","radius":128,"rarity":"rare","shape":"star","target":"ground"},"prism_volley":{"accent":"#ff5edb","category":"spell","cost":2,"desc":"所有防御塔立即完成装填。\n并触发一次齐射。","flavor":"所有棱线，同时回答。","line":"法术 · 塔联动","name":"棱镜齐射","rarity":"rare","shape":"square","target":"global"},"rail_tower":{"accent":"#56e0ff","category":"tower","cost":3,"desc":"建造磁轨棱炮。\n超远贯穿，单发重创。","flavor":"一条直线，走到黑。","line":"防御塔 · 磁轨","name":"磁轨棱炮","rarity":"rare","shape":"square","tower":"rail"},"rally":{"accent":"#6cffa8","category":"spell","cost":1,"desc":"治疗所有棱卫 25% 生命。\n并令其攻击力提升 6 秒。","flavor":"集合。向前。别回头。","line":"法术 · 指挥","name":"棱卫号令","rarity":"uncommon","shape":"triangle","target":"global"},"repair_tower":{"accent":"#6cffa8","category":"tower","cost":2,"desc":"建造棱镜修复塔。\n持续修复范围内所有棱塔。","flavor":"让每一道裂缝都有第二次机会。","line":"防御塔 · 支援","name":"棱镜修复塔","rarity":"uncommon","shape":"hex","tower":"repair"},"ring_aura":{"accent":"#6cffa8","category":"tower","cost":2,"desc":"建造环相力场。\n持续减速并灼烧敌人。","flavor":"圆没有起点，也没有逃逸的方向。","line":"防御塔 · 控制","name":"环相力场","rarity":"uncommon","shape":"ring","tower":"ring"},"sniper_tower":{"accent":"#8fffc4","category":"tower","cost":2,"desc":"建造长棱狙击塔。\n超远射程，单点重创。","flavor":"它只开一枪，但那已经够了。","line":"防御塔 · 狙击","name":"长棱狙击塔","rarity":"uncommon","shape":"triangle","tower":"sniper"},"square_mortar":{"accent":"#9a7bff","category":"tower","cost":2,"desc":"建造方阵迫击。\n范围爆破，清理集群。","flavor":"等边的暴力，最讲道理。","line":"防御塔 · 范围","name":"方阵迫击","rarity":"uncommon","shape":"square","tower":"square"},"star_beam":{"accent":"#ffd166","category":"tower","cost":3,"desc":"建造星轨光束塔。\n每 2.4 秒贯穿敌阵。","flavor":"当星芒对齐，空间只剩一条线。","line":"防御塔 · 贯穿","name":"星轨光束","rarity":"rare","shape":"star","tower":"star"},"tri_turret":{"accent":"#67f5ff","category":"tower","cost":1,"desc":"建造三角棱塔。\n高速射击单体敌人。","flavor":"三点之间，最短的回响。","line":"防御塔 · 单体","name":"三角棱塔","rarity":"common","shape":"triangle","tower":"tri"},"unit_aether_mage":{"accent":"#8fffc4","category":"unit","cost":2,"desc":"召唤以太术士。\n远程星火，克制刃属性。","flavor":"以太是棱镜背后的那口气。","line":"棱卫 · 以太","name":"以太术士","radius":42,"rarity":"uncommon","shape":"star","target":"ground","unit":"aether_mage"},"unit_archer":{"accent":"#ffd166","category":"unit","cost":2,"desc":"在鼠标处召唤投棱手。\n远程攻击最近的敌人。","flavor":"把一条线，送到很远的地方。","line":"棱卫 · 远程","name":"投棱手","radius":42,"rarity":"uncommon","shape":"diamond","target":"ground","unit":"archer"},"unit_berserker":{"accent":"#ff7b5a","category":"unit","cost":2,"desc":"召唤狂战棱卫。\n极快攻速与高伤害。","flavor":"没有战术。只有下一个。","line":"棱卫 · 狂战","name":"狂战棱卫","radius":42,"rarity":"uncommon","shape":"triangle","target":"ground","unit":"berserker"},"unit_bomber":{"accent":"#ff5edb","category":"unit","cost":2,"desc":"召唤裂爆棱虫。\n冲入敌群后自爆。","flavor":"一次性的几何，也有一次性的尊严。","line":"棱卫 · 自爆","name":"裂爆棱虫","radius":42,"rarity":"uncommon","shape":"diamond","target":"ground","unit":"bomber"},"unit_colossus":{"accent":"#9a7bff","category":"unit","cost":3,"desc":"在鼠标处召唤裂地巨像。\n高生命，范围震击。","flavor":"六条边走路，大地会记住。","line":"棱卫 · 重装","name":"裂地巨像","radius":42,"rarity":"rare","shape":"hex","target":"ground","unit":"colossus"},"unit_forge_marine":{"accent":"#ffd166","category":"unit","cost":3,"desc":"召唤锻造陆战兵。\n重甲近战，越战越硬。","flavor":"从炉膛里走出来的几何，不会轻易碎。","line":"棱卫 · 锻造","name":"锻造陆战兵","radius":42,"rarity":"rare","shape":"square","target":"ground","unit":"forge_marine"},"unit_gunner":{"accent":"#56e0ff","category":"unit","cost":2,"desc":"召唤棱炮手。\n远程重弹，单发高伤。","flavor":"瞄准，是一种礼貌。","line":"棱卫 · 重射","name":"棱炮手","radius":42,"rarity":"uncommon","shape":"square","target":"ground","unit":"gunner"},"unit_mortar":{"accent":"#ff8f4d","category":"unit","cost":3,"desc":"召唤迫击棱卫。\n远程抛射范围炮弹。","flavor":"让弧线替几何说话。","line":"棱卫 · 炮击","name":"迫击棱卫","radius":42,"rarity":"rare","shape":"hex","target":"ground","unit":"mortar_ally"},"unit_sentinel":{"accent":"#8fffc4","category":"unit","cost":2,"desc":"召唤棱镜哨兵。\n远距离持续点射，优先锁定精英。","flavor":"它不眨眼，因为棱镜没有眼睑。","line":"棱卫 · 哨戒","name":"棱镜哨兵","radius":42,"rarity":"uncommon","shape":"star","target":"ground","unit":"sentinel"},"unit_shieldbearer":{"accent":"#6cffa8","category":"unit","cost":2,"desc":"召唤六角盾卫。\n为附近棱卫分摊伤害。","flavor":"盾不是墙。盾是愿意站在你前面的墙。","line":"棱卫 · 守护","name":"六角盾卫","radius":42,"rarity":"uncommon","shape":"hex","target":"ground","unit":"shieldbearer"},"unit_spearman":{"accent":"#6cffa8","category":"unit","cost":1,"desc":"在鼠标处召唤棱枪兵。\n长距离突刺，身板较脆。","flavor":"距离，是三角形的礼物。","line":"棱卫 · 长枪","name":"棱枪兵","radius":42,"rarity":"common","shape":"triangle","target":"ground","unit":"spearman"},"unit_swordsman":{"accent":"#67f5ff","category":"unit","cost":1,"desc":"在鼠标处召唤方阵剑士。\n自动近战冲锋。","flavor":"四条边，一条心。","line":"棱卫 · 近战","name":"方阵剑士","radius":42,"rarity":"common","shape":"square","target":"ground","unit":"swordsman"},"unit_vanguard":{"accent":"#ff5edb","category":"unit","cost":3,"desc":"召唤先驱棱卫。\n高生命、高伤害，会冲散敌群。","flavor":"第一道裂痕，通常由它亲手撕开。","line":"棱卫 · 突进","name":"先驱棱卫","radius":42,"rarity":"rare","shape":"hex","target":"ground","unit":"vanguard"},"unit_void_guard":{"accent":"#8a7bff","category":"unit","cost":3,"desc":"召唤虚空守卫。\n高护甲，吞噬以太敌人。","flavor":"虚空不站队，它只是把光折走。","line":"棱卫 · 虚空","name":"虚空守卫","radius":42,"rarity":"rare","shape":"hex","target":"ground","unit":"void_guard"},"venom_tower":{"accent":"#a6ff5e","category":"tower","cost":2,"desc":"建造蚀棱毒塔。\n范围伤害并附加持续毒。","flavor":"最慢的死亡，最长的回响。","line":"防御塔 · 毒蚀","name":"蚀棱毒塔","rarity":"uncommon","shape":"ring","tower":"venom"}},"enemies":{"aether_sentinel":{"armor":0.22,"attack_interval":1.25,"color":"#8fffc4","core_damage":11,"damage":18,"element":"aether","hp":190,"melee_range":78,"name":"以太哨兵","shape":"hex","size":22,"speed":80,"xp":5},"ascendant":{"armor":0.08,"attack_interval":1.32,"color":"#b96bff","core_damage":12,"damage":17,"element":"entropy","growth":5.8,"growth_max":5,"growth_rate":0.16,"hp":260,"melee_range":72,"name":"升华棱体","shape":"hex","size":20,"speed":58,"xp":6},"boss":{"armor":0.06,"attack_interval":1.55,"color":"#ff5edb","core_damage":16,"damage":20,"element":"entropy","hp":2800,"melee_range":115,"name":"裂面者","shape":"boss","size":40,"speed":70,"xp":60},"diamond":{"armor":0,"attack_interval":0.95,"color":"#ff9f5a","core_damage":6,"damage":8,"element":"edge","hp":30,"melee_range":52,"name":"锋棱","shape":"diamond","size":12,"speed":124,"xp":1},"forge_titan":{"armor":0.28,"attack_interval":1.55,"color":"#ffd166","core_damage":22,"damage":31,"element":"wall","hp":520,"melee_range":92,"name":"锻造泰坦","shape":"square","size":29,"speed":46,"xp":11},"hex":{"armor":0.12,"attack_interval":1.35,"color":"#9a7bff","core_damage":11,"damage":15,"element":"wall","hp":165,"melee_range":82,"name":"重壁","shape":"hex","size":22,"speed":52,"xp":4},"mirror":{"armor":0.08,"attack_interval":1.35,"color":"#67f5ff","core_damage":17,"damage":22,"element":"cycle","hp":3200,"melee_range":125,"name":"镜面执政官","shape":"boss","size":42,"speed":76,"xp":75},"nullcaster":{"armor":0.07,"attack_interval":1.75,"color":"#b49cff","core_damage":10,"damage":17,"element":"void","hp":125,"melee_range":52,"name":"虚无咏者","projectile_speed":310,"ranged":340,"shape":"triangle","size":17,"speed":66,"xp":4},"prism_reaver":{"armor":0.1,"attack_interval":0.9,"color":"#ff9f5a","core_damage":14,"damage":22,"element":"edge","hp":210,"melee_range":70,"name":"裂棱掠食者","shape":"square","size":21,"speed":116,"xp":7},"shooter":{"armor":0,"attack_interval":1.7,"color":"#ff5edb","core_damage":6,"damage":9,"element":"star","hp":40,"melee_range":52,"name":"射影","projectile_speed":320,"ranged":285,"shape":"triangle","size":14,"speed":62,"xp":2},"sovereign":{"armor":0.1,"attack_interval":1.6,"color":"#ffd166","core_damage":19,"damage":25,"element":"star","hp":3700,"melee_range":135,"name":"环之君","shape":"boss","size":46,"speed":62,"xp":90},"splitter":{"armor":0,"attack_interval":1.2,"color":"#ff5d73","core_damage":8,"damage":12,"element":"entropy","hp":96,"melee_range":60,"name":"裂体兽","shape":"hex","size":18,"speed":58,"xp":2},"square":{"armor":0,"attack_interval":1.15,"color":"#ff5d73","core_damage":7,"damage":10,"element":"wall","hp":46,"melee_range":62,"name":"方兽","shape":"square","size":15,"speed":74,"xp":1},"swarmling":{"armor":0,"attack_interval":0.62,"color":"#ff6b8a","core_damage":3,"damage":6,"element":"edge","hp":22,"melee_range":38,"name":"棱潮幼体","shape":"diamond","size":9,"speed":168,"xp":1},"titan":{"armor":0.25,"attack_interval":1.65,"color":"#ff5edb","core_damage":24,"damage":34,"element":"star","hp":620,"melee_range":96,"name":"泰坦棱像","shape":"hex","size":30,"speed":40,"xp":12},"void_eye":{"armor":0.05,"attack_interval":1.9,"color":"#b96bff","core_damage":9,"damage":15,"element":"entropy","hp":110,"melee_range":52,"name":"虚空棱眼","projectile_speed":300,"ranged":360,"shape":"triangle","size":17,"speed":54,"xp":4},"void_swarm":{"armor":0,"attack_interval":0.58,"color":"#8a7bff","core_damage":3,"damage":7,"element":"void","hp":34,"melee_range":36,"name":"虚空潮群","shape":"diamond","size":10,"speed":192,"xp":1},"warden":{"armor":0.18,"attack_interval":1.5,"color":"#ff8f4d","core_damage":18,"damage":24,"element":"wall","growth":8,"growth_max":4,"growth_rate":0.2,"hp":430,"melee_range":82,"name":"成长守望者","shape":"square","size":26,"speed":48,"xp":9},"warder":{"armor":0.2,"attack_interval":1.5,"color":"#9a7bff","core_damage":11,"damage":16,"element":"wall","hp":150,"melee_range":58,"name":"棱盾卫","shape":"square","size":21,"speed":42,"xp":3}},"upgrades":[{"id":"dmg","mod":"player_damage","amount":0.18,"name":"棱晶弹头","desc":"主角伤害 +18%","color":"#67f5ff","shape":"triangle","weight":100},{"id":"rate","mod":"player_rate","amount":0.14,"name":"超频扳机","desc":"主角攻速 +14%","color":"#ffd166","shape":"square","weight":96},{"id":"speed","mod":"player_speed","amount":0.1,"name":"相位步","desc":"移动速度 +10%","color":"#6cffa8","shape":"diamond","weight":82},{"id":"hp","mod":"player_hp","amount":18,"name":"棱壳","desc":"生命上限 +18","color":"#ff5d73","shape":"hex","weight":92},{"id":"regen","mod":"player_regen","amount":0.55,"name":"自愈回路","desc":"每秒回复 +0.55 生命","color":"#6cffa8","shape":"ring","weight":72},{"id":"range","mod":"player_range","amount":65,"name":"长棱瞄准","desc":"主角射程 +65","color":"#8fffc4","shape":"star","weight":58},{"id":"pickup","mod":"pickup_radius","amount":36,"name":"引力拾取","desc":"拾取半径 +36","color":"#9a7bff","shape":"ring","weight":64},{"id":"crit","mod":"crit_chance","amount":0.07,"name":"弱点解析","desc":"暴击率 +7%","color":"#ffd166","shape":"star","weight":56},{"id":"critdmg","mod":"crit_damage","amount":0.3,"name":"处决协议","desc":"暴击伤害 +30%","color":"#ff9f5a","shape":"diamond","weight":48},{"id":"tower","mod":"tower_damage","amount":0.12,"name":"棱塔同步","desc":"所有棱塔伤害 +12%","color":"#b49cff","shape":"hex","weight":55},{"id":"unit","mod":"unit_damage","amount":0.12,"name":"棱卫操典","desc":"所有棱卫伤害 +12%","color":"#ff7b5a","shape":"triangle","weight":55},{"id":"energy","mod":"energy_regen","amount":0.16,"name":"棱能潮汐","desc":"棱能回复 +16%","color":"#67f5ff","shape":"diamond","weight":44},{"id":"armor","mod":"player_armor","amount":0.06,"name":"偏折棱镜","desc":"受到伤害 -6%","color":"#8fa4c0","shape":"hex","weight":42},{"id":"magnet_xp","mod":"xp_gain","amount":0.12,"name":"回响嗅觉","desc":"经验获取 +12%","color":"#ff5edb","shape":"star","weight":58},{"id":"multishot","mod":"multishot","amount":1,"name":"分裂弹舱","desc":"额外发射 +1 枚弹丸","color":"#67f5ff","shape":"star","weight":34},{"id":"energy_slot","mod":"energy_slot","amount":1,"name":"棱能槽扩容","desc":"棱能槽上限 +1","color":"#56e0ff","shape":"hex","weight":40},{"id":"chip_slot","mod":"chip_slot","amount":1,"name":"内嵌插槽","desc":"芯片插槽 +1","color":"#8a7bff","shape":"diamond","weight":28},{"id":"tower_rate_up","mod":"tower_rate","amount":0.1,"name":"棱塔超频","desc":"所有棱塔攻速 +10%","color":"#b49cff","shape":"hex","weight":42},{"id":"unit_hp_up","mod":"unit_hp","amount":0.14,"name":"棱卫装甲","desc":"所有棱卫生命 +14%","color":"#ff7b5a","shape":"square","weight":42},{"id":"element_up","mod":"element_bonus","amount":0.08,"name":"元素校准","desc":"属性克制伤害 +8%","color":"#ffd166","shape":"diamond","weight":36},{"id":"currency_up","mod":"currency","amount":0.12,"name":"棱晶增殖","desc":"棱晶获取 +12%","color":"#ffd166","shape":"ring","weight":40},{"id":"dodge_up","mod":"player_armor","amount":0.04,"name":"闪避棱镜","desc":"受到伤害 -4%","color":"#8fa4c0","shape":"hex","weight":34}],"waves":[{"boss":false,"en":"FIVE LANES AWAKEN","groups":[["square",7,0.9]],"hint":"点击战场直接放置塔/兵 · 塔有生命值，会被敌人啃咬","name":"01 · 五线初响","story":"棱镜核心在右侧呼吸，熵体从五条棱线同时逼近。\n没有格子了：点击战场，直接放下第一座棱塔。"},{"boss":false,"en":"THE BITING FIELD","groups":[["square",6,0.85],["diamond",5,0.65],["unit:raider",2,1.8],["unit:hound",1,2.2]],"hint":"同种塔卡搬到已有棱塔旁边点击可升级（Lv.3）· 升级会修复塔的生命","name":"02 · 啃噬回路","story":"方兽开始学会停下来。它们会咬住挡路的棱塔，\n直到几何断裂。"},{"boss":false,"en":"THE GEOMETRIC LEVY","groups":[["diamond",6,0.6],["square",5,0.8],["shooter",2,1.5],["unit:skirmisher",2,1.6],["unit:hound",2,1.1],["unit:spitter",1,2]],"hint":"棱卫卡点击战场直接召唤 · 会自行寻找敌人；棱卫跨波不会保留","name":"03 · 棱卫应召","story":"卡牌中的棱卫开始回应你。\n它们会自己列队、冲锋、然后倒在前线。"},{"boss":false,"en":"HEX AGAINST THE GATE","groups":[["square",5,0.8],["shooter",3,1.25],["diamond",5,0.6],["hex",2,2],["splitter",2,1.9],["warder",1,3],["unit:raider",3,0.8],["unit:juggernaut",1,2.4],["unit:spitter",1,1.8],["ascendant",1,2.6]],"hint":"敌人会主动攻击塔、棱卫和你 · 远程塔能先手拆掉投矛者","name":"04 · 重壁抵门","story":"破阵巨像踏入战场。它们不绕路，\n径直寻找下一座塔或下一颗好心。"},{"boss":false,"en":"ENTROPY OVERFLOW","groups":[["diamond",8,0.55],["shooter",3,1.2],["hex",3,1.7],["square",4,0.8],["unit:skirmisher",2,1.4],["unit:raider",3,0.7],["unit:hound",3,0.65],["unit:spitter",2,1.5],["ascendant",2,1.7],["unit:reaver",1,2.2]],"hint":"塔只保护一片区域 · 别把全部棱能都塞进同一条路线","name":"05 · 熵潮漫线","story":"熵不再排队。五条路线同时决口，\n连空气都开始长出尖角。"},{"boss":false,"en":"SHADOW OF THE FRACTURE","groups":[["square",7,0.7],["diamond",6,0.5],["shooter",4,1.1],["hex",4,1.45],["splitter",3,1.4],["warder",2,2.2],["unit:raider",4,0.6],["unit:juggernaut",2,1.8],["unit:hound",3,0.55],["unit:spitter",2,1.3],["ascendant",2,1.4],["warden",1,2.5],["unit:reaver",2,1.2]],"hint":"击杀补充棱能 · 升级强化生命、攻击与移速 · 棱卫上限 8","name":"06 · 裂面之影","story":"裂面者在远处注视。它每眨一次眼，\n就有一整条路线被翻面。"},{"boss":false,"en":"THE LAST LINE","groups":[["diamond",9,0.48],["square",6,0.65],["shooter",5,1],["hex",5,1.3],["unit:raider",5,0.55],["unit:skirmisher",3,1],["unit:juggernaut",2,1.5],["unit:hound",4,0.5],["unit:spitter",2,1.2],["ascendant",2,1],["warden",2,1.8],["titan",1,3],["unit:reaver",2,0.9]],"hint":"核心归零则回响终止 · 留意漏过防线的重壁与巨像","name":"07 · 最后的防线","story":"核心的光开始衰减。\n把最后一座塔放在最需要它的地方。"},{"boss":true,"en":"THE FRACTURE","groups":[["boss",1,1],["square",4,1.1],["diamond",4,0.65],["shooter",2,1.4],["unit:raider",3,0.8],["unit:skirmisher",2,1.2],["unit:juggernaut",1,2],["unit:hound",2,0.8],["unit:spitter",1,1.5],["ascendant",1,2.4],["warden",1,3]],"hint":"裂面者会召唤兵种并释放环状弹幕 · 保持移动，别让核心独自承受","name":"08 · 裂面者","story":"裂面者：把所有形状，交还给一点。\n终局回响——守住五条棱线，或者成为它的一部分。"}],"spell_elements":{"arc_chain":"star","fractal_burst":"entropy","frost_ring":"cycle","gravity_well":"cycle","overclock":"star","pentagram_cage":"entropy","prism_volley":"star","rally":"wall"},"starter_deck":["tri_turret","tri_turret","square_mortar","ring_aura","fractal_burst","arc_chain","unit_swordsman","unit_spearman"],"rarity_chance":{"common":56,"rare":12,"uncommon":32},"rarity_label":{"common":"普","rare":"辉","uncommon":"异"},"max_stacks":{"chip_slot":3,"crit_chance":9,"currency":5,"element_bonus":5,"energy_slot":4,"multishot":3,"pickup_radius":6,"player_armor":12,"player_regen":8,"tower_rate":5,"unit_hp":5,"xp_gain":5},"branches":{"aether_bloom":[{"damage":1,"desc":"范围 +50，减速 +0.12。","id":"lifeglow","name":"生命辉光","range_add":50,"rate":1,"slow_add":0.12},{"damage":1.8,"desc":"灼烧伤害 +80%，范围 +15。","id":"sunburst","name":"以太爆燃","range_add":15,"rate":0.9}],"arc":[{"chain_add":2,"damage":0.9,"desc":"连锁目标 +2。\n单次伤害略降。","id":"fork","name":"分叉电弧","rate":1},{"chain_add":0,"damage":1.35,"desc":"伤害 +35%，攻速 +15%。","id":"surge","name":"过载电弧","rate":1.15}],"bulwark":[{"damage":2,"desc":"荆棘伤害 +100%，范围 +25。","hp":1.1,"id":"thorn","name":"荆棘壁垒","range_add":25,"rate":1},{"damage":1,"desc":"生命 +50%，附带减速光环。","hp":1.5,"id":"fortress","name":"棱镜堡垒","range_add":10,"rate":1,"slow_add":0.2}],"cannon":[{"aoe_add":60,"damage":1.2,"desc":"爆炸范围 +60，伤害 +20%。","id":"inferno","name":"炼狱炮膛","rate":0.95},{"damage":1,"desc":"射程 +55，攻速 +15%。","id":"siege","name":"攻城炮架","range_add":55,"rate":1.15}],"chrono_array":[{"damage":1.1,"desc":"范围 +45，牵引更强。","id":"stasis","name":"停滞场","range_add":45,"rate":1},{"damage":1.1,"desc":"攻速 +50%，伤害 +10%。","id":"overclock_field","name":"超频场","range_add":10,"rate":1.5}],"flak":[{"aoe_add":35,"damage":1.05,"desc":"爆炸范围 +35，附带减速。","id":"shrapnel","name":"破片散花","rate":1,"slow_add":0.2},{"damage":0.92,"desc":"攻速 +40%，伤害略降。","id":"rapid","name":"速射棱炮","rate":1.4}],"forge_obelisk":[{"damage":1,"desc":"攻速 +55%，范围 +25。","id":"mass_produce","name":"量产锻造","range_add":25,"rate":1.55},{"damage":1,"desc":"范围 +70，生命 +40%。","hp":1.4,"id":"masterwork","name":"大师工艺","range_add":70,"rate":1}],"gravity":[{"damage":1.15,"desc":"范围 +50，牵引更强。","id":"singularity","name":"奇点棱","range_add":50,"rate":1},{"damage":1.15,"desc":"攻速 +35%，伤害 +15%。","id":"tide","name":"潮汐棱","rate":1.35}],"rail":[{"beam_add":8,"damage":1.45,"desc":"伤害 +45%，射程 +50，攻速降低。","id":"overrail","name":"超载磁轨","range_add":50,"rate":0.9},{"beam_add":22,"damage":1,"desc":"攻速 +30%，光束更宽。","id":"focusrail","name":"聚焦磁轨","rate":1.3}],"repair":[{"damage":1,"desc":"范围 +55，生命 +30%。","hp":1.3,"id":"sanctuary","name":"庇护棱","range_add":55,"rate":1},{"damage":1,"desc":"攻速 +40%，范围 +15。","id":"quickfix","name":"速修棱","range_add":15,"rate":1.4}],"ring":[{"damage":0.9,"desc":"减速 +0.15，范围 +40。\n灼烧伤害略降。","id":"frost","name":"霜环","range_add":40,"rate":1,"slow_add":0.15},{"damage":1.7,"desc":"灼烧伤害 +70%。\n范围略缩小。","id":"burn","name":"灼核","range_add":-15,"rate":1,"slow_add":0}],"sniper":[{"damage":1.55,"desc":"伤害 +55%，射程 +80。\n攻速降低。","id":"execute","name":"处决棱","range_add":80,"rate":0.85},{"damage":1.1,"desc":"攻速 +35%，伤害 +10%。","id":"mark","name":"标记棱","range_add":20,"rate":1.35}],"square":[{"aoe_add":50,"damage":1.08,"desc":"爆炸范围 +50，附带减速。","id":"quake","name":"震爆迫击","rate":0.95,"slow_add":0.18},{"aoe_add":0,"damage":0.92,"desc":"攻速 +35%，单发伤害略降。","id":"salvo","name":"连发迫击","rate":1.35}],"star":[{"beam_add":18,"damage":0.88,"desc":"射程 +60，贯穿更宽。\n单发伤害略降。","id":"wide","name":"宽束星轨","range_add":60,"rate":0.9},{"beam_add":0,"damage":1.35,"desc":"伤害 +35%，攻速 +15%。\n射程缩短。","id":"focus","name":"聚变星轨","range_add":-20,"rate":1.15}],"tri":[{"damage":1.1,"desc":"攻速 +25%，伤害 +10%。\n射程略微缩短。","hp":1,"id":"split","name":"裂变棱","range_add":-15,"rate":1.25},{"damage":1.45,"desc":"伤害 +45%，射程 +40。\n攻速略降。","hp":1,"id":"pierce","name":"攻坚棱","range_add":40,"rate":0.95}],"venom":[{"damage":1.35,"desc":"范围 +45，毒伤更高。","id":"plague","name":"疫蚀棱","range_add":45,"rate":1},{"damage":0.95,"desc":"攻速 +40%，范围略增。","id":"corrode","name":"腐蚀棱","range_add":15,"rate":1.4}],"void_lance":[{"beam_add":10,"damage":1.4,"desc":"伤害 +40%，射程 +60。","id":"nullpierce","name":"虚无贯穿","range_add":60,"rate":0.95},{"damage":1.1,"desc":"攻速 +45%，伤害 +10%。","id":"rift","name":"裂隙连射","range_add":15,"rate":1.45}]},"boss_ids":["boss","mirror","sovereign"],"boons":{"blood_energy":{"color":"#ff5d73","desc":"击杀回能 +0.08，\n核心上限 -10。","max":3,"mods":{"core_max":-10,"kill_energy":0.08},"name":"血债棱能","price":50,"target":"全局"},"elemental_bias":{"color":"#ffd166","desc":"属性克制伤害 +8%。","max":5,"mods":{"element_bonus":0.08},"name":"元素偏斜","price":60,"target":"全局"},"endless_hunger":{"color":"#ff5edb","desc":"敌人移速 +8%，\n棱晶获取 +30%。","max":2,"mods":{"currency":0.3,"enemy_speed":0.08},"name":"无餍之熵","price":65,"target":"敌人"},"feral_protocol":{"color":"#6cffa8","desc":"棱卫伤害 +15%。","max":5,"mods":{"unit_damage":0.15},"name":"野性协议","price":50,"target":"棱卫"},"fortress_core":{"color":"#6cffa8","desc":"核心完整度上限 +15。","max":4,"mods":{"core_max":15},"name":"核心堡垒","price":55,"target":"核心"},"glass_prism":{"color":"#ff5edb","desc":"棱塔伤害 +25%，\n棱塔生命 -12%。","max":3,"mods":{"tower_damage":0.25,"tower_hp":-0.12},"name":"玻璃棱镜","price":60,"target":"棱塔"},"greed_lens":{"color":"#ffd166","desc":"棱晶获取 +25%。","max":3,"mods":{"currency":0.25},"name":"贪婪透镜","price":50,"target":"全局"},"hero_trance":{"color":"#e9f2ff","desc":"棱塔伤害 +10%，\n棱塔生命 -5%。","max":4,"mods":{"tower_damage":0.1,"tower_hp":-0.05},"name":"战斗恍惚","price":55,"target":"棱塔"},"hunter_instinct":{"color":"#ff9f5a","desc":"棱塔攻速 +8%，\n射程 +4%。","max":4,"mods":{"tower_range":0.04,"tower_rate":0.08},"name":"猎手本能","price":45,"target":"棱塔"},"living_wall":{"color":"#9a7bff","desc":"棱塔生命 +15%。","max":5,"mods":{"tower_hp":0.15},"name":"活体壁垒","price":45,"target":"棱塔"},"overclock_core":{"color":"#ff9f5a","desc":"棱塔伤害 +12%，\n棱塔生命 -5%。","max":5,"mods":{"tower_damage":0.12,"tower_hp":-0.05},"name":"过载核心","price":55,"target":"棱塔"},"path_core":{"color":"#6cffa8","desc":"核心上限 +18，棱塔生命 +10%。","max":3,"mods":{"core_max":18,"tower_hp":0.1},"name":"棱垒回响","price":0,"school":"core","target":"核心"},"path_legion":{"color":"#ff9f5a","desc":"棱卫伤害 +14%，生命 +12%。","max":3,"mods":{"unit_damage":0.14,"unit_hp":0.12},"name":"群星回响","price":0,"school":"legion","target":"棱卫"},"path_spell":{"color":"#9a7bff","desc":"元素克制 +12%，棱能回复 +10%。","max":3,"mods":{"element_bonus":0.12,"energy_regen":0.1},"name":"秘仪回响","price":0,"school":"spell","target":"全局"},"path_tower":{"color":"#67f5ff","desc":"棱塔伤害 +15%，攻速 +8%。","max":3,"mods":{"tower_damage":0.15,"tower_rate":0.08},"name":"塔械回响","price":0,"school":"tower","target":"棱塔"},"phase_loop":{"color":"#67f5ff","desc":"棱能自动回复 +12%。","max":5,"mods":{"energy_regen":0.12},"name":"相位回路","price":50,"target":"全局"},"rapid_assembly":{"color":"#67f5ff","desc":"棱塔攻速 +8%。","max":5,"mods":{"tower_rate":0.08},"name":"快速装配","price":50,"target":"棱塔"},"slot_chance":{"color":"#ffd166","desc":"老虎机中奖概率 +1% / 级（每级不超过 1%）。","max":5,"mods":{},"name":"手气词条","price":80,"target":"老虎机"},"slot_cost":{"color":"#ff5edb","desc":"老虎机抽取代价 -10% / 级（抽取费用与失败反伤）。","max":5,"mods":{},"name":"代价词条","price":70,"target":"老虎机"},"slot_damage":{"color":"#ff5edb","desc":"主角、棱塔与棱卫伤害 +8%。","max":5,"mods":{"player_damage":0.08,"tower_damage":0.08,"unit_damage":0.08},"name":"伤害词条","price":70,"target":"老虎机"},"slot_hp":{"color":"#6cffa8","desc":"生命上限 +12。","max":5,"mods":{"player_hp":12},"name":"血量词条","price":70,"target":"老虎机"},"slot_prism":{"color":"#ffd166","desc":"棱晶获取 +20%。","max":5,"mods":{"currency":0.2},"name":"棱晶词条","price":60,"target":"老虎机"},"slot_reward":{"color":"#6cffa8","desc":"老虎机奖励收益 +20% / 级。","max":5,"mods":{},"name":"收益词条","price":70,"target":"老虎机"},"slot_xp":{"color":"#67f5ff","desc":"经验获取 +20%。","max":5,"mods":{"xp_gain":0.2},"name":"经验词条","price":60,"target":"老虎机"},"swift_legion":{"color":"#6cffa8","desc":"棱卫移速 +10%。","max":4,"mods":{"unit_speed":0.1},"name":"疾行军团","price":45,"target":"棱卫"}},"sculptures":{"cannon":{"color":"#ff8f4d","desc":"所有棱塔伤害 +18%，\n攻速 +8%。","mods":{"tower_damage":0.18,"tower_rate":0.08},"name":"裂炮雕像","target":"棱塔"},"heart":{"color":"#e9f2ff","desc":"棱塔伤害 +15%，\n生命 +12%。","mods":{"tower_damage":0.15,"tower_hp":0.12},"name":"棱心雕像","target":"棱塔"},"legion":{"color":"#6cffa8","desc":"所有棱卫生命 +15%，\n伤害 +18%。","mods":{"unit_damage":0.18,"unit_hp":0.15},"name":"群兽雕像","target":"棱卫"},"prism":{"color":"#9a7bff","desc":"核心上限 +15，\n棱能回复 +8%。","mods":{"core_max":15,"energy_regen":0.08},"name":"熵减雕像","target":"全局"}},"traits":{"NEGATIVE":{"blind_spot":{"color":"#9a7bff","desc":"拾取范围与经验获取降低","difficulty":2,"mods":{"pickup_radius":-34,"xp_gain":-0.1},"mutated_desc":"质变：拾取范围大幅缩小","mutated_mods":{"pickup_radius":-52},"name":"盲区"},"brittle":{"color":"#ff5d73","desc":"敌人伤害提高","difficulty":1,"mods":{"enemy_damage":0.12},"mutated_desc":"质变：改为敌人开火更频繁","mutated_mods":{"enemy_rate":0.15},"name":"脆棱"},"dense_barrage":{"color":"#ff5edb","desc":"敌人开火更频繁","difficulty":2,"mods":{"enemy_rate":0.18},"mutated_desc":"质变：改为伤害与移速双增","mutated_mods":{"enemy_damage":0.1,"enemy_speed":0.06},"name":"密弹"},"fragile_core":{"color":"#ff9f5a","desc":"核心上限降低","difficulty":1,"mods":{"core_max":-12},"mutated_desc":"质变：核心更脆且棱晶减少","mutated_mods":{"core_max":-18,"currency":-0.1},"name":"薄壁"},"frenzy":{"color":"#ff9f5a","desc":"敌人移速提高","difficulty":1,"mods":{"enemy_speed":0.1},"mutated_desc":"质变：改为敌人伤害更高","mutated_mods":{"enemy_damage":0.12},"name":"狂潮"},"tax":{"color":"#ffb45a","desc":"棱晶获取降低","difficulty":1,"mods":{"currency":-0.2},"mutated_desc":"质变：税更重","mutated_mods":{"currency":-0.3},"name":"重税"},"thick_hide":{"color":"#ff5d73","desc":"敌人生命大幅提高","difficulty":2,"mods":{"enemy_hp":0.22},"mutated_desc":"质变：改为生命与开火频率双增","mutated_mods":{"enemy_hp":0.1,"enemy_rate":0.12},"name":"厚甲"}},"POSITIVE":{"crack_shot":{"color":"#ff5edb","desc":"暴击率与暴击伤害提升","mods":{"crit_chance":0.04,"crit_damage":0.09},"mutated_desc":"质变：改为多重施法","mutated_mods":{"multishot":1},"name":"裂击"},"deep_echo":{"color":"#9a7bff","desc":"拾取范围与经验获取提升","mods":{"pickup_radius":22,"xp_gain":0.09},"mutated_desc":"质变：改为击杀回复棱能","mutated_mods":{"kill_energy":0.35},"name":"深回响"},"greed_lens":{"color":"#ffb45a","desc":"棱晶获取提升","mods":{"currency":0.11},"mutated_desc":"质变：棱晶换成经验加成","mutated_mods":{"xp_gain":0.28},"name":"贪婪之镜"},"iron_prism":{"color":"#ffd166","desc":"核心上限与减伤提升","mods":{"core_max":9,"player_armor":0.04},"mutated_desc":"质变：改为持续回血","mutated_mods":{"core_max":12,"player_regen":0.6},"name":"铁棱"},"overclock_core":{"color":"#67f5ff","desc":"棱塔伤害与攻速提升","mods":{"tower_damage":0.1,"tower_rate":0.05},"mutated_desc":"质变：改为棱塔塔体与攻速强化","mutated_mods":{"tower_hp":0.3,"tower_rate":0.16},"name":"过载棱心"},"swift_prism":{"color":"#6cffa8","desc":"主角移速与射速提升","mods":{"player_rate":0.05,"player_speed":0.09},"mutated_desc":"质变：改为受伤减免","mutated_mods":{"player_armor":0.1},"name":"疾行棱晶"}},"QUALITY":{"common":{"color":"#9fb3c8","difficulty":0,"mult":1,"name":"普通","weight":46},"rare":{"color":"#67f5ff","difficulty":1,"mult":1.75,"name":"高级","weight":15},"revolt":{"color":"#ffd166","difficulty":1,"mult":-1,"name":"以下犯上","weight":4},"sunder":{"color":"#ff5edb","difficulty":2,"mult":2.4,"name":"降维打击","weight":7},"uncommon":{"color":"#6cffa8","difficulty":0,"mult":1.35,"name":"中等","weight":28}}},"schools":{"schools":{"legion":{"branch_ids":["swarm","vanguard","resonance"],"buff_ids":["drill","muster"],"color":"#6cffa8","desc":"以棱卫为核心，强化数量与持久。","name":"棱兵流"},"spell":{"branch_ids":["fractal_mastery","overclock","echo_field"],"buff_ids":["spell_focus","energy_flow"],"color":"#9a7bff","desc":"以法术与棱能为核心，强化爆发与连击。","name":"技能流"},"tower":{"branch_ids":["overload_array","rail_dominion","fortress"],"buff_ids":["tower_calibration","tower_rhythm"],"color":"#67f5ff","desc":"以棱塔为核心，放大输出与射程。","name":"棱塔流"}},"companions":{"legion":{"desc":"每场战斗开始自动召唤 1 名棱卫（随幕数增加）","kind":"legion","label":"棱卫","unit":"swordsman"},"spell":{"damage":24,"desc":"每 7 秒自动对最近敌群施放一次秘仪","interval":7,"kind":"spell","label":"秘仪","radius":140},"tower":{"desc":"每场战斗平均部署 1 座增幅棱塔（随幕数增加）","kind":"tower","label":"棱塔","tower":"tri_turret"}},"upgrades":{"legion":[{"desc":"伴生棱卫伤害提升","id":"l_drill","kind":"stat","mods":{"damage":0.3},"name":"阵列操练"},{"desc":"伴生棱卫生命提升","id":"l_armor","kind":"stat","mods":{"hp":0.45},"name":"重甲配给"},{"desc":"伴生棱卫移速提升","id":"l_swift","kind":"stat","mods":{"speed":0.18},"name":"疾行军令"}],"spell":[{"desc":"伴生秘仪伤害提升","id":"s_focus","kind":"stat","mods":{"damage":0.35},"name":"秘仪聚焦"},{"desc":"伴生秘仪范围提升","id":"s_wide","kind":"stat","mods":{"radius":34},"name":"扩散法阵"},{"desc":"伴生秘仪施放更快","id":"s_haste","kind":"stat","mods":{"speed":0.2},"name":"疾咏"}],"tower":[{"desc":"伴生棱塔伤害提升","id":"t_overload","kind":"stat","mods":{"damage":0.3},"name":"过载核心"},{"desc":"伴生棱塔攻速提升","id":"t_rapid","kind":"stat","mods":{"rate":0.22},"name":"速射机座"},{"desc":"伴生棱塔生命提升","id":"t_scarlet","kind":"stat","mods":{"hp":0.4},"name":"赤棱装甲"}]},"routes":{"legion":[{"id":"extra","mech":"extra_unit","name":"增援","stages":[[{"appearance":"#ffd166","appearance_label":"增援金","desc":"每场多召唤一名","name":"增援号角"}],[{"appearance":"#ffb45a","appearance_label":"集结橙","desc":"每场多召唤两名","name":"军团集结"}],[{"appearance":"#ff5edb","appearance_label":"军团粉","desc":"完全体 · 军团压境","mods":{"damage":0.1},"name":"万象军团"},{"appearance":"#8fffc4","appearance_label":"洪流翠","desc":"完全体 · 洪流压境","mods":{"hp":0.2},"name":"棱卫洪流"}]]},{"id":"guard","mech":"guard","name":"护卫","stages":[[{"appearance":"#6cffa8","appearance_label":"护卫绿","desc":"分摊伤害","name":"护卫誓约"}],[{"appearance":"#8fffc4","appearance_label":"磐石翠","desc":"更强分摊","name":"磐石誓约"}],[{"appearance":"#67f5ff","appearance_label":"不灭青","desc":"完全体 · 近乎不灭","mods":{"hp":0.2},"name":"不灭誓约"},{"appearance":"#ffd166","appearance_label":"反震金","desc":"完全体 · 反震护盾","mods":{"damage":0.1},"name":"反震誓约"}]]},{"id":"zeal","mech":"zeal","name":"狂热","stages":[[{"appearance":"#ff5d73","appearance_label":"狂热红","desc":"击杀后提速","name":"狂热冲锋"}],[{"appearance":"#ff2d4a","appearance_label":"血怒赤","desc":"更强提速与伤害","name":"血怒"}],[{"appearance":"#ffd166","appearance_label":"万仞金","desc":"完全体 · 万仞齐发","mods":{"damage":0.12},"name":"万仞狂热"},{"appearance":"#ff5edb","appearance_label":"永怒粉","desc":"完全体 · 永续狂暴","mods":{"rate":0.12},"name":"永怒"}]]}],"spell":[{"id":"double","mech":"double","name":"双重","stages":[[{"appearance":"#ff5edb","appearance_label":"双重粉","desc":"同时命中两个目标","name":"双重咏唱"}],[{"appearance":"#ff8fd6","appearance_label":"三重粉","desc":"同时命中三个目标","name":"三重咏唱"}],[{"appearance":"#ffd166","appearance_label":"万象金","desc":"完全体 · 命中全体","mods":{"damage":0.1},"name":"万象咏唱"},{"appearance":"#56e0ff","appearance_label":"回响青","desc":"完全体 · 回响扩散","mods":{"radius":20},"name":"回响咏唱"}]]},{"id":"burn","mech":"burn","name":"灼痕","stages":[[{"appearance":"#ff9f5a","appearance_label":"灼痕橙","desc":"留下灼烧区域","name":"灼痕"}],[{"appearance":"#ff7d4d","appearance_label":"燎原赤","desc":"灼烧区域扩大","name":"燎原"}],[{"appearance":"#ff5d73","appearance_label":"焚尽赤","desc":"完全体 · 大范围焚尽","mods":{"damage":0.1},"name":"焚尽"},{"appearance":"#ffd166","appearance_label":"熔核金","desc":"完全体 · 熔核爆发","mods":{"radius":20},"name":"熔核"}]]},{"id":"chain","mech":"chain","name":"连锁","stages":[[{"appearance":"#9a7bff","appearance_label":"连锁紫","desc":"命中后弹射","name":"连锁回响"}],[{"appearance":"#67f5ff","appearance_label":"星链青","desc":"多次弹射","name":"星链"}],[{"appearance":"#ff5edb","appearance_label":"万象粉","desc":"完全体 · 全屏弹射","mods":{"damage":0.1},"name":"万象链"},{"appearance":"#8fffc4","appearance_label":"星环翠","desc":"完全体 · 星环连锁","mods":{"radius":20},"name":"星环链"}]]}],"tower":[{"id":"splash","mech":"splash","name":"爆裂","stages":[[{"appearance":"#ffb45a","appearance_label":"爆裂橙","desc":"攻击附带范围伤害","name":"棱爆弹头"}],[{"appearance":"#ff8f4d","appearance_label":"爆裂赤","desc":"范围伤害提升","name":"棱爆弹幕"}],[{"appearance":"#ff5d73","appearance_label":"湮灭赤","desc":"完全体 · 大范围湮灭","mods":{"damage":0.1},"name":"棱爆湮灭"},{"appearance":"#ffd166","appearance_label":"星陨金","desc":"完全体 · 陨星轰炸","mods":{"rate":0.1},"name":"棱爆星陨"}]]},{"id":"pierce","mech":"pierce","name":"贯穿","stages":[[{"appearance":"#8fffc4","appearance_label":"贯穿翠","desc":"射程与穿透提升","name":"贯穿棱线"}],[{"appearance":"#67f5ff","appearance_label":"长程青","desc":"射程大幅提升","name":"长程贯穿"}],[{"appearance":"#9a7bff","appearance_label":"湮灭紫","desc":"完全体 · 全场贯穿","mods":{"damage":0.1},"name":"湮灭贯穿"},{"appearance":"#ff5edb","appearance_label":"星轨粉","desc":"完全体 · 星轨射线","mods":{"rate":0.1},"name":"星轨贯穿"}]]},{"id":"flak","mech":"flak","name":"散华","stages":[[{"appearance":"#ff5edb","appearance_label":"散华粉","desc":"三连散射","name":"散华棱阵"}],[{"appearance":"#ff8fd6","appearance_label":"弹雨粉","desc":"五连散射","name":"散华弹雨"}],[{"appearance":"#ffd166","appearance_label":"万花金","desc":"完全体 · 万花散射","mods":{"rate":0.12},"name":"散华万花"},{"appearance":"#56e0ff","appearance_label":"星雨青","desc":"完全体 · 星雨倾泻","mods":{"damage":0.12},"name":"散华星雨"}]]},{"id":"slow","mech":"slow","name":"熵环","stages":[[{"appearance":"#6cffa8","appearance_label":"熵环绿","desc":"减速力场","name":"熵环棱场"}],[{"appearance":"#56e0ff","appearance_label":"凝滞青","desc":"更强减速","name":"凝滞棱场"}],[{"appearance":"#8fffc4","appearance_label":"时停翠","desc":"完全体 · 接近时停","mods":{"radius":20},"name":"时停棱界"},{"appearance":"#b09bff","appearance_label":"零度紫","desc":"完全体 · 冻结领域","mods":{"radius":30},"name":"绝对零度"}]]},{"id":"beam","mech":"beam","name":"聚能","stages":[[{"appearance":"#9a7bff","appearance_label":"聚能紫","desc":"改为贯穿光束","name":"聚能主炮"}],[{"appearance":"#b09bff","appearance_label":"聚焦紫","desc":"光束更粗更强","name":"棱光聚焦"}],[{"appearance":"#ff5edb","appearance_label":"湮灭粉","desc":"完全体 · 全屏贯穿","mods":{"damage":0.12},"name":"湮灭棱光"},{"appearance":"#ffd166","appearance_label":"裁决金","desc":"完全体 · 裁决光束","mods":{"rate":0.12},"name":"棱镜裁决"}]]},{"id":"twin","mech":"twin","name":"双子","stages":[[{"appearance":"#67f5ff","appearance_label":"双生青","desc":"再部署一座伴生棱塔","name":"双子棱面"}],[{"appearance":"#56e0ff","appearance_label":"三生青","desc":"再部署两座伴生棱塔","name":"三生棱阵"}],[{"appearance":"#ffd166","appearance_label":"万象金","desc":"完全体 · 棱塔阵列","mods":{"damage":0.1},"name":"万象棱阵"},{"appearance":"#ff5edb","appearance_label":"棱群粉","desc":"完全体 · 棱群压境","mods":{"hp":0.2},"name":"棱群降临"}]]}]},"decks":{"legion":["unit_swordsman","unit_spearman","unit_archer","unit_shieldbearer","unit_bomber","unit_berserker","unit_gunner","unit_sentinel","unit_vanguard","unit_colossus","rally"],"spell":["fractal_burst","gravity_well","pentagram_cage","arc_chain","frost_ring"],"tower":["tri_turret","square_mortar","ring_aura","star_beam","arc_tower","rail_tower","sniper_tower","bulwark_tower","repair_tower","overclock","prism_volley"]},"variants":{"legion":[{"color":"#6cffa8","desc":"每战多一名伴生棱卫","id":"legion_swarm","mech":"extra_unit","name":"蜂群增援"},{"color":"#ffd166","desc":"伴生棱卫生命更厚","id":"legion_guard","name":"重甲护卫","stats":{"hp":0.45}},{"color":"#ff9f5a","desc":"伴生棱卫更快、伤害更高","id":"legion_zeal","name":"狂热冲锋","stats":{"damage":0.15,"speed":0.2}}],"spell":[{"color":"#9a7bff","desc":"伴生秘仪伤害更高","id":"spell_burst","name":"爆发咏唱","stats":{"damage":0.3}},{"color":"#67f5ff","desc":"伴生秘仪范围更大","id":"spell_wide","name":"扩散法阵","stats":{"radius":44}},{"color":"#ff5edb","desc":"秘仪命中后弹射扩散","id":"spell_chain","mech":"chain","name":"连锁回响"}],"tower":[{"color":"#67f5ff","desc":"伴生棱塔伤害更高","id":"tower_amp","name":"增幅塔群","stats":{"damage":0.25}},{"color":"#8fffc4","desc":"伴生棱塔攻速与穿透","id":"tower_rail","mech":"pierce","name":"贯穿塔阵","stats":{"rate":0.18}},{"color":"#ffd166","desc":"开局多一座伴生棱塔","id":"tower_twin","mech":"twin","name":"双子棱面"}]},"milestoneStep":5,"evoChance":0.2},"items":{"ITEMS":{"all_in_pact":{"desc":"主角伤害 +40%，攻速 +15%，\n敌人生命 +15%，\n敌人伤害 +6%。","mods":{"enemy_damage":0.06,"enemy_hp":0.15,"player_damage":0.4,"player_rate":0.15},"name":"孤注一掷契约","rarity":"legendary","shape":"star"},"berserk_gear":{"desc":"攻速 +22%，\n受到伤害 +5%。","mods":{"player_armor":-0.05,"player_rate":0.22},"name":"狂战齿轮","rarity":"rare","shape":"square"},"blood_battery":{"desc":"击杀回能 +0.10，\n生命上限 -8。","mods":{"kill_energy":0.1,"player_hp":-8},"name":"血能电池","rarity":"rare","shape":"square"},"chrono_gear":{"desc":"攻速 +16%，\n移动速度 +6%。","mods":{"player_rate":0.16,"player_speed":0.06},"name":"时序齿轮","rarity":"rare","shape":"diamond"},"core_bloom":{"desc":"生命上限 +35，\n每秒回复 +0.3。","mods":{"player_hp":35,"player_regen":0.3},"name":"核心绽放","rarity":"rare","shape":"hex"},"deflect_film":{"desc":"受到伤害 -5%。","mods":{"player_armor":0.05},"name":"偏折膜","rarity":"uncommon","shape":"hex"},"echo_heart":{"desc":"生命上限 +50，\n每秒回复 +0.8，\n受到伤害 -8%。","mods":{"player_armor":0.08,"player_hp":50,"player_regen":0.8},"name":"回响之心","rarity":"legendary","shape":"hex"},"element_lattice":{"desc":"属性克制伤害 +10%。","mods":{"element_bonus":0.1},"name":"元素晶格","rarity":"rare","shape":"star"},"energy_tide":{"desc":"棱能回复 +12%。","mods":{"energy_regen":0.12},"name":"棱能潮汐","rarity":"uncommon","shape":"diamond"},"execution_chip":{"desc":"暴击伤害 +25%。","mods":{"crit_damage":0.25},"name":"处决芯片","rarity":"uncommon","shape":"diamond"},"gambler_dice":{"desc":"暴击率 +10%，\n暴击伤害 +30%，\n生命上限 -10。","mods":{"crit_chance":0.1,"crit_damage":0.3,"player_hp":-10},"name":"赌徒骰子","rarity":"rare","shape":"diamond"},"gilded_lens":{"desc":"棱晶获取 +18%。","mods":{"currency":0.18},"name":"鎏金透镜","rarity":"uncommon","shape":"ring"},"glass_cannon":{"desc":"主角伤害 +28%，\n生命上限 -18。","mods":{"player_damage":0.28,"player_hp":-18},"name":"玻璃炮膛","rarity":"rare","shape":"triangle"},"gravity_lens":{"desc":"拾取半径 +70，\n移动速度 +5%。","mods":{"pickup_radius":70,"player_speed":0.05},"name":"引力透镜","rarity":"rare","shape":"ring"},"high_roller_chip":{"desc":"棱晶获取 +20%，\n主角伤害 +8%，\n敌人移速 +5%。","mods":{"currency":0.2,"enemy_speed":0.05,"player_damage":0.08},"name":"豪客筹码","rarity":"uncommon","shape":"ring"},"legion_manual":{"desc":"所有棱卫伤害 +10%。","mods":{"unit_damage":0.1},"name":"棱卫操典","rarity":"uncommon","shape":"triangle"},"long_lens":{"desc":"主角射程 +45。","mods":{"player_range":45},"name":"长焦棱镜","rarity":"common","shape":"star"},"magnet_core":{"desc":"拾取半径 +30。","mods":{"pickup_radius":30},"name":"磁吸核心","rarity":"common","shape":"ring"},"phase_boots":{"desc":"移动速度 +8%。","mods":{"player_speed":0.08},"name":"相位靴","rarity":"common","shape":"diamond"},"prism_bullet":{"desc":"主角伤害 +12%。","mods":{"player_damage":0.12},"name":"棱晶弹头","rarity":"common","shape":"triangle"},"prism_crown":{"desc":"主角伤害 +35%，\n暴击率 +8%，\n生命上限 -12。","mods":{"crit_chance":0.08,"player_damage":0.35,"player_hp":-12},"name":"棱镜王冠","rarity":"legendary","shape":"star"},"prism_shell":{"desc":"生命上限 +15。","mods":{"player_hp":15},"name":"棱壳护片","rarity":"common","shape":"hex"},"quick_trigger":{"desc":"主角攻速 +10%。","mods":{"player_rate":0.1},"name":"速射扳机","rarity":"common","shape":"square"},"repair_loop":{"desc":"每秒回复 +0.45 生命。","mods":{"player_regen":0.45},"name":"修复回路","rarity":"uncommon","shape":"ring"},"scavenger_eye":{"desc":"经验获取 +10%。","mods":{"xp_gain":0.1},"name":"拾荒之眼","rarity":"uncommon","shape":"star"},"singularity_drive":{"desc":"攻速 +30%，\n伤害 +20%，\n移动速度 +10%。","mods":{"player_damage":0.2,"player_rate":0.3,"player_speed":0.1},"name":"奇点引擎","rarity":"legendary","shape":"square"},"tower_sync":{"desc":"所有棱塔伤害 +10%。","mods":{"tower_damage":0.1},"name":"棱塔同步器","rarity":"uncommon","shape":"hex"},"weakpoint_chip":{"desc":"暴击率 +6%。","mods":{"crit_chance":0.06},"name":"弱点芯片","rarity":"uncommon","shape":"star"}},"RARITY":{"common":{"base_price":14,"color":"#8fa4c0","label":"普通","weight":100},"legendary":{"base_price":65,"color":"#ff5edb","label":"传说","weight":7},"rare":{"base_price":40,"color":"#ffd166","label":"稀有","weight":26},"uncommon":{"base_price":24,"color":"#67f5ff","label":"精良","weight":58}}},"chips":{"aether_chip":{"color":"#8fffc4","desc":"主角射程 +28，\n攻速 +5%。","mods":{"player_range":28,"player_rate":0.05},"name":"以太芯片","price":32,"shape":"star"},"bulwark_chip":{"color":"#6cffa8","desc":"生命上限 +22，\n受到伤害 -3%。","mods":{"player_armor":0.03,"player_hp":22},"name":"壁垒芯片","price":30,"shape":"square"},"ember_chip":{"color":"#ff9f5a","desc":"主角伤害 +8%，\n属性克制 +3%。","mods":{"element_bonus":0.03,"player_damage":0.08},"name":"余烬芯片","price":28,"shape":"triangle"},"forge_chip":{"color":"#ffd166","desc":"棱塔伤害 +8%，\n棱卫伤害 +8%。","mods":{"tower_damage":0.08,"unit_damage":0.08},"name":"锻造芯片","price":34,"shape":"square"},"frost_chip":{"color":"#67f5ff","desc":"受到伤害 -4%，\n每秒回复 +0.2。","mods":{"player_armor":0.04,"player_regen":0.2},"name":"霜刻芯片","price":28,"shape":"diamond"},"magnet_chip":{"color":"#ff5edb","desc":"拾取半径 +45，\n经验获取 +5%。","mods":{"pickup_radius":45,"xp_gain":0.05},"name":"磁吸芯片","price":26,"shape":"ring"},"reactor_chip":{"color":"#56e0ff","desc":"棱能回复 +12%，\n击杀回能 +0.05。","mods":{"energy_regen":0.12,"kill_energy":0.05},"name":"反应堆芯片","price":30,"shape":"hex"},"siege_chip":{"color":"#ff8f4d","desc":"棱塔射程 +8%，\n棱塔攻速 +6%。","mods":{"tower_range":0.08,"tower_rate":0.06},"name":"攻城芯片","price":36,"shape":"triangle"},"swarm_chip":{"color":"#9a7bff","desc":"棱卫生命 +10%，\n棱卫伤害 +8%。","mods":{"unit_damage":0.08,"unit_hp":0.1},"name":"群星芯片","price":34,"shape":"star"},"void_chip":{"color":"#8a7bff","desc":"暴击率 +4%，\n暴击伤害 +12%。","mods":{"crit_chance":0.04,"crit_damage":0.12},"name":"虚空芯片","price":32,"shape":"hex"}},"meta":{"doctrines":{"arcana":{"base_cost":45,"color":"#9a7bff","desc":"棱能回复 +8%，克制 +4%/级。","max":3,"name":"秘仪教义","step":30},"artillery":{"base_cost":45,"color":"#ffd166","desc":"棱塔伤害 +6%，攻速 +3%/级。","max":3,"name":"炮律教义","step":30},"bulwark":{"base_cost":45,"color":"#6cffa8","desc":"核心上限 +10，棱塔生命 +6%/级。","max":3,"name":"棱垒教义","step":30},"legion":{"base_cost":45,"color":"#ff9f5a","desc":"棱卫伤害 +7%，编队 +1/级。","max":3,"name":"群星教义","step":30}},"tech":{"ballistics":{"base_cost":55,"color":"#67f5ff","desc":"主角伤害 +6% / 级，攻速 +2% / 级。","max":3,"name":"火力棱镜","step":35},"forge":{"base_cost":50,"color":"#ffd166","desc":"锻造费用 -5% / 级。","max":3,"name":"锻造协议","step":35},"fortune":{"base_cost":45,"color":"#9a7bff","desc":"拾取半径 +18 / 级，经验获取 +4% / 级。","max":3,"name":"拾荒协议","step":30},"mobility":{"base_cost":50,"color":"#ffd166","desc":"移动速度 +4.5% / 级，冲刺更顺滑。","max":3,"name":"相位引擎","step":32},"reactor":{"base_cost":60,"color":"#56e0ff","desc":"棱能槽上限 +1 / 级。","max":3,"name":"棱能反应堆","step":40},"socket":{"base_cost":60,"color":"#8a7bff","desc":"芯片插槽 +1 / 级。","max":3,"name":"内嵌插槽","step":40},"vitality":{"base_cost":55,"color":"#6cffa8","desc":"主角生命上限 +12 / 级，并缓慢自愈。","max":3,"name":"生命棱脉","step":35}},"achievements":{"boss_1":{"color":"#ff9f5a","desc":"击败一名 Boss。","name":"裂面终结"},"boss_rush":{"color":"#ff5edb","desc":"在「暴力炸」难度下通关挑战模式（击败幕终 Boss）。","name":"要炸就炸的暴力点"},"first_blood":{"color":"#67f5ff","desc":"击败第一个熵体。","name":"第一道裂痕"},"kills_100":{"color":"#ffd166","desc":"单局击败 100 个敌人。","name":"百棱斩"},"kills_500":{"color":"#ff5edb","desc":"单局击败 500 个敌人。","name":"回响清道夫"},"level_10":{"color":"#9a7bff","desc":"单局达到 10 级。","name":"十级共振"},"no_hit_rush":{"color":"#67f5ff","desc":"在「暴力炸」难度下无伤通关挑战模式。","name":"神了"},"rebel":{"color":"#ff5d73","desc":"击败 Boss 时全场塔/卫等级合计 ≤10、数量 ≤10；每个难度各记 1 级。","max":5,"name":"以下犯上"},"survivor_600":{"color":"#56e0ff","desc":"单局生存 10 分钟。","name":"十分钟回响"},"tower_67":{"color":"#ffd166","desc":"让一座棱塔单次打出 ≥67 点伤害，累计 67 座。","max":67,"name":"67"},"untouched_3":{"color":"#8fffc4","desc":"在第 3 波前没有受到伤害。","name":"无伤几何"},"wave_5":{"color":"#6cffa8","desc":"抵达第 5 波。","name":"五重潮汐"},"win":{"color":"#ffd166","desc":"完成一局标准回响。","name":"闭合回响"}},"upgrades":{"chip_slot":{"base_cost":60,"color":"#8a7bff","desc":"芯片插槽 +1 / 级。","max":3,"name":"芯片插槽","step":40},"core":{"base_cost":35,"color":"#6cffa8","desc":"每级核心上限 +8。","max":5,"name":"核心扩容","step":25},"energy":{"base_cost":45,"color":"#67f5ff","desc":"每波起始棱能 +0.5。","max":4,"name":"棱能预充","step":30},"energy_slot":{"base_cost":60,"color":"#56e0ff","desc":"棱能槽上限 +1 / 级。","max":3,"name":"棱能槽扩容","step":40},"forge_discount":{"base_cost":45,"color":"#ff9f5a","desc":"锻造费用 -6% / 级。","max":3,"name":"锻造折扣","step":30},"item_slot":{"base_cost":50,"color":"#ffd166","desc":"道具栏上限 +1 / 级。","max":4,"name":"道具栏扩容","step":35},"slot_machine":{"base_cost":150,"color":"#ff5edb","desc":"解锁：商人概率刷出（100 棱晶）。","max":1,"name":"老虎机","step":0},"start_currency":{"base_cost":50,"color":"#ff5edb","desc":"每局开局 +20 棱晶。","max":4,"name":"棱晶储蓄","step":35},"tower_damage":{"base_cost":40,"color":"#ffd166","desc":"所有棱塔伤害 +3%。","max":5,"name":"棱塔校准","step":30},"tower_hp":{"base_cost":35,"color":"#9a7bff","desc":"所有棱塔生命 +4%。","max":5,"name":"结构加固","step":25},"unit_damage":{"base_cost":40,"color":"#ff9f5a","desc":"所有棱卫伤害 +3%。","max":5,"name":"棱卫操典","step":30}}},"weapons":{"ItemDB":"(res://scripts/item_db.gd):<GDScript#-9223372005951142405>","MAX_LEVEL":5,"WEAPONS":{"arc_coil":{"chain":3,"color":"#b49cff","damage":24,"desc":"瞬发链雷，连续跳跃 3 个目标。\n不需要弹道。","element":"star","interval":1.35,"kind":"chain","name":"电弧线圈","range":390,"rarity":"rare","shape":"star"},"flame_vent":{"color":"#ff8f4d","damage":8,"desc":"以自身为圆心持续灼烧。\n越贴近敌群，伤害越满。","element":"entropy","interval":0.38,"kind":"aura","name":"熔核喷口","range":185,"rarity":"rare","shape":"hex"},"frost_orb":{"color":"#56e0ff","damage":10,"desc":"慢速霜弹，命中减速 35%。\n控场与风筝的核心。","element":"cycle","interval":0.92,"kind":"bolt","name":"霜华棱珠","range":410,"rarity":"uncommon","shape":"ring","shots":1,"slow":0.35,"speed":540,"spread":0},"pulse_pistol":{"color":"#67f5ff","damage":13,"desc":"高速单发棱光弹。\n稳定、可靠、无限弹药。","element":"star","interval":0.52,"kind":"bolt","name":"棱光手枪","range":430,"rarity":"common","shape":"triangle","shots":1,"speed":760,"spread":0},"rail_lance":{"beam_width":16,"color":"#56e0ff","damage":52,"desc":"超远直线贯穿。\n一发穿透整条路线。","element":"edge","interval":1.9,"kind":"beam","name":"磁轨长矛","range":760,"rarity":"rare","shape":"diamond"},"scatter_cannon":{"color":"#ff5edb","damage":8,"desc":"一次喷出 4 枚扇形弹丸。\n贴近时四发全中。","element":"entropy","interval":1.15,"kind":"spread","name":"散花手炮","range":335,"rarity":"uncommon","shape":"square","shots":4,"speed":620,"spread":0.44}}},"guards":{"AFFIXES":{"bulwark":{"color":"#9a7bff","desc":"生命上限 +25%。","glyph":"壁","name":"壁垒"},"burn":{"color":"#ff9f5a","desc":"攻击点燃目标，3 秒内持续灼烧。","glyph":"炎","name":"灼烧"},"chain":{"color":"#b49cff","desc":"命中后向最近的另一名敌人弹射 50% 伤害。","glyph":"链","name":"链雷"},"execute":{"color":"#ff9f5a","desc":"对生命低于 35% 的敌人伤害 +35%。","glyph":"决","name":"处决"},"frost":{"color":"#67f5ff","desc":"攻击使目标减速 30%，持续 1.6 秒。","glyph":"霜","name":"霜缚"},"guardian":{"color":"#6cffa8","desc":"为周围 150 范围内的棱卫分摊 22% 伤害。","glyph":"护","name":"护卫"},"pierce":{"color":"#8fffc4","desc":"命中后穿透目标身后的另一名敌人，造成 55% 伤害。","glyph":"穿","name":"穿棱"},"splash":{"color":"#ffd166","desc":"攻击对目标周围 56 范围造成 45% 溅射伤害。","glyph":"震","name":"震荡"},"swift":{"color":"#8fffc4","desc":"移动速度 +20%。","glyph":"疾","name":"疾行"},"vamp":{"color":"#ff5d73","desc":"造成伤害时回复自身 8% 伤害的生命。","glyph":"汲","name":"汲取"},"volatile":{"color":"#ff5edb","desc":"接近目标后自爆，造成范围伤害并消失。","glyph":"爆","name":"裂爆"},"volley":{"color":"#ff5edb","desc":"每次攻击追加一次 45% 伤害的追击。","glyph":"连","name":"连射"},"zeal":{"color":"#ff7b5a","desc":"攻击速度 +18%。","glyph":"狂","name":"狂热"}},"BASE_AFFIXES":{"aether_mage":["chain","burn"],"archer":["volley"],"berserker":["zeal","vamp"],"bomber":["volatile"],"colossus":["splash","bulwark"],"forge_marine":["bulwark","zeal"],"gunner":["pierce","zeal"],"mortar_ally":["splash","burn"],"sentinel":["execute"],"shieldbearer":["guardian"],"spearman":["pierce"],"swordsman":["vamp"],"vanguard":["splash","zeal"],"void_guard":["guardian","bulwark"]},"CardDB":"(res://scripts/card_db.gd):<GDScript#-9223372009239476750>"},"map":{"CHALLENGE_POOL":["no_leak","level","prism","companion"],"CHALLENGE_RESTRICTIONS":[{"desc":"禁召唤棱卫","hard":true,"id":"no_units","name":"禁军令"},{"desc":"禁用法术卡","hard":true,"id":"no_spells","name":"静默领域"},{"desc":"棱塔 ≤3","hard":true,"id":"tower_cap","name":"塔位封锁"},{"desc":"核心 -30","hard":false,"id":"thin_core","name":"薄壁核心"},{"desc":"回复 -40%","hard":false,"id":"energy_drain","name":"棱能枯竭"},{"desc":"棱塔生命 -35%","hard":false,"id":"brittle","name":"脆化结构"},{"desc":"敌移速 +25% / 伤害 +10%","hard":false,"id":"entropy","name":"熵流加速"},{"desc":"棱晶 -45%","hard":false,"id":"starve","name":"饥饿棱晶"},{"desc":"棱塔射程 -18%","hard":false,"id":"blind","name":"盲区"}],"OBJECTIVE_INFO":{"companion":{"desc":"%s","name":"伴生流派"},"level":{"desc":"将任意一座棱塔升至 Lv.%d","name":"等级"},"no_leak":{"desc":"挑战期间不让任何熵体触及核心","name":"零漏"},"prism":{"desc":"挑战期间累计获得 %d 棱晶","name":"棱晶"}},"TYPE_INFO":{"altar":{"color":"#67f5ff","desc":"选择局内流派并叠层","icon":"坛","name":"祭坛"},"battle":{"color":"#67f5ff","desc":"普通熵潮","icon":"战","name":"战斗"},"boss":{"color":"#ff5edb","desc":"本幕终局 Boss","icon":"王","name":"Boss"},"elite":{"color":"#ff9f5a","desc":"精英敌人与迷你 Boss","icon":"精","name":"精英"},"lab":{"color":"#b49cff","desc":"合成两名棱卫的伤害与词条","icon":"验","name":"实验室"},"merchant":{"color":"#ffd166","desc":"神秘商人的棱晶商店","icon":"商","name":"商人"},"rest":{"color":"#6cffa8","desc":"修复核心，每处营火可赌一次原型","icon":"营","name":"营地"},"sculpture":{"color":"#ffb45a","desc":"唤醒永久增幅雕塑","icon":"塑","name":"雕塑"},"treasure":{"color":"#9a7bff","desc":"免费卡牌、遗物或棱晶","icon":"宝","name":"宝箱"}}},"slot":{"OUTCOMES":[{"bad":false,"desc":"全屏星陨 + 两座塔 + 两名棱卫 + 一张稀有卡 + 棱晶。","kind":"jackpot","reels":["★","★","★"],"title":"三重棱彩 · 大奖","weight":4},{"bad":false,"desc":"对所有敌人造成一次全屏棱镜伤害。","kind":"fullscreen","reels":["陨","陨","陨"],"title":"星陨洗地","weight":10},{"bad":false,"desc":"立即部署两座高等棱塔，并洗入一张塔流派卡牌。","kind":"tower","reels":["塔","塔","塔"],"title":"塔流横财","weight":12},{"bad":false,"desc":"立即召唤两名棱卫，并洗入一张棱卫流派卡牌。","kind":"legion","reels":["兵","兵","兵"],"title":"兵流横财","weight":12},{"bad":false,"desc":"从其他流派获得一张强力卡牌，加入本局卡组。","kind":"card","reels":["卡","卡","晶"],"title":"跨界强卡","weight":13},{"bad":false,"desc":"赢得一笔可观的棱晶。","kind":"prism","reels":["晶","晶","晶"],"title":"棱晶喷泉","weight":13},{"bad":true,"desc":"本场战斗所有敌人生命、伤害与移速提升，并立即生效。","kind":"enemy_rage","reels":["裂","裂","裂"],"title":"厄运 · 熵能暴涨","weight":14},{"bad":true,"desc":"失去当前一部分棱晶。","kind":"prism_tax","reels":["税","税","空"],"title":"厄运 · 棱晶税","weight":10},{"bad":true,"desc":"老虎机咬了你一口：直接损失生命。","kind":"backlash","reels":["噬","噬","空"],"title":"厄运 · 反噬","weight":8},{"bad":true,"desc":"什么都没发生。赌注已经付出。","kind":"dud","reels":["空","空","空"],"title":"空转","weight":4}],"SYMBOLS":["晶","陨","塔","兵","卡","裂","税","噬","空"],"TOTAL_WEIGHT":100}};
+// ============ PRISM ECHO web — core state & helpers ============
+const W = 1600, H = 900;
+const ARENA = { x: 48, y: 110, w: 1470, h: 520 };
+const CENTER = { x: 800, y: 382 };
+const RADII = { x: 655, y: 244 };
+const TAU = Math.PI * 2;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+const $$ = (h) => { const n = parseInt(h.slice(1), 16); return [ (n >> 16) & 255, (n >> 8) & 255, n & 255 ]; };
+const rgba = (hex, a) => { const c = $$(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+
+const ELEM = DATA.elements;
+function elemMult(att, def) {
+  if (!att || !def || att === def || att === 'prism' || def === 'prism') return 1.0;
+  const e = ELEM[att];
+  if (e && e.beats === def) return 1.9;
+  const d = ELEM[def];
+  if (d && d.beats === att) return 0.45;
+  return 1.0;
+}
+
+const MOD_DEFAULTS = {
+  player_damage: 0, player_rate: 0, player_speed: 0, player_hp: 0, player_regen: 0, player_range: 0,
+  pickup_radius: 0, crit_chance: 0, crit_damage: 0, tower_damage: 0, unit_damage: 0, energy_regen: 0,
+  player_armor: 0, xp_gain: 0, multishot: 0, energy_slot: 0, chip_slot: 0, tower_rate: 0, unit_hp: 0,
+  element_bonus: 0, currency: 0, spell_damage: 0, enemy_hp: 0, enemy_rate: 0, tower_range: 0, tower_hp: 0, core_max: 0,
+  enemy_damage: 0, enemy_speed: 0, unit_speed: 0, unit_cap: 0,
+  forge_discount: 0, start_currency: 0, item_slot: 0,
+};
+
+const DIFFS = ['简单', '普通', '苦难', '炼狱', '暴力炸'];
+const DIFF_HP = [0.92, 1.06, 1.22, 1.5, 1.6];
+const DIFF_DMG = [0.86, 0.98, 1.12, 1.28, 1.35];
+const DIFF_SPD = [0.96, 1.02, 1.06, 1.12, 1.15];
+const DIFF_GROW = [0.004, 0.007, 0.010, 0.10, 0.15];
+const DIFF_MOB_FAN = [0, 0, 3, 4, 5];
+
+const G = {
+  screen: 'title', mode: 'survivor', diff: 1, wave: 0, act: 1, time: 0,
+  hp: 100, maxHp: 100, level: 1, xp: 0, xpNext: 5, energy: 4, maxEnergy: 6, currency: 0,
+  kills: 0, dmgTaken: 0,
+  enemies: [], towers: [], allies: [], bullets: [], ebullets: [], pickups: [], zones: [], fx: [], texts: [],
+  plan: [], planIdx: 0, waveActive: false, waveTime: 0, spawnTimer: 0,
+  deck: [], hand: [], drawPile: [], discardPile: [], handLimit: 5, unitCap: 8,
+  mods: { ...MOD_DEFAULTS }, upgrades: {},
+  player: null, overclock: 0, rally: 0, boss: null,
+  selected: -1, placing: false, mouse: { x: 800, y: 382 },
+  rewardChoices: [], levelChoices: [], toasts: [], toastId: 0,
+  speedScale: 1, bossWarned: false,
+};
+
+function playerStats() {
+  const m = G.mods;
+  return {
+    speed: 260 * (1 + m.player_speed),
+    damage: 16 * (1 + m.player_damage),
+    interval: Math.max(0.10, 0.58 / (1 + m.player_rate)),
+    range: 470 + m.player_range,
+    pickup: Math.max(30, 150 + m.pickup_radius),
+    crit: clamp(0.08 + m.crit_chance, 0, 0.85),
+    critMult: 1.8 + m.crit_damage,
+    regen: m.player_regen,
+    armor: m.player_armor,
+  };
+}
+
+function recomputeMax() {
+  G.maxHp = Math.max(40, 100 + G.mods.core_max + G.mods.player_hp);
+  G.maxEnergy = 6 + G.mods.energy_slot;
+  G.unitCap = 8 + (G.mods.unit_cap || 0);
+  if (G.hp > G.maxHp) G.hp = G.maxHp;
+}
+
+function toast(msg, color = '#8df3ff', dur = 1.8) {
+  const id = G.toastId++;
+  G.toasts.push({ id, msg, color, t: dur, dur });
+  if (G.toasts.length > 4) G.toasts.shift();
+  renderToasts();
+}
+function renderToasts() {
+  const el = $('toasts'); if (!el) return;
+  el.innerHTML = '';
+  for (const t of G.toasts) {
+    const d = document.createElement('div');
+    d.className = 'toast'; d.style.borderColor = t.color; d.style.color = t.color;
+    d.textContent = t.msg; el.appendChild(d);
+  }
+}
+
+function enemyStat(stat, kind) {
+  const d = G.diff;
+  const grow = Math.max(0, G.level - 1) * DIFF_GROW[d];
+  const elite = kind === 'elite';
+  if (stat === 'hp') {
+    let v = DIFF_HP[d] * (1 + grow) * (1 + (G.act - 1) * 0.32) * (1 + G.mods.enemy_hp);
+    if (d >= 4 && kind === 'boss') v *= 2.0;
+    if (elite) v *= 1.18;
+    return v;
+  }
+  if (stat === 'damage') {
+    let v = DIFF_DMG[d] * (1 + grow) * (1 + (G.act - 1) * 0.18) * (1 + G.mods.enemy_damage);
+    if (elite) v *= 1.08;
+    return v;
+  }
+  if (stat === 'speed') {
+    let v = DIFF_SPD[d] * 0.90 * (1 + (G.act - 1) * 0.04) * (1 + G.mods.enemy_speed);
+    if (elite) v *= 1.04;
+    return v;
+  }
+  return 1;
+}
+
+function buildSpawnPlan(waveIdx) {
+  const wave = DATA.waves[waveIdx % DATA.waves.length];
+  const plan = [];
+  let t = 1.2;
+  for (const g of wave.groups) {
+    const type = g[0], count = g[1], gap = g[2];
+    for (let i = 0; i < count; i++) { plan.push({ type, at: t, elite: false }); t += gap; }
+    t += 0.8;
+  }
+  if (G.diff === 2 || G.diff === 3 || G.diff === 4) {
+    // 苦难起：随机精英
+    for (const p of plan) { if (Math.random() < (G.diff - 1) * 0.05) p.elite = true; }
+  }
+  return plan;
+}
+
+function isUnitType(t) { return t.startsWith('unit:'); }
+function enemyDefFor(t, elite) {
+  if (isUnitType(t)) {
+    const id = t.slice(5);
+    const u = DATA.units[id] || DATA.enemies[id];
+    return { id, def: u, team: 'enemy' };
+  }
+  const def = DATA.enemies[t] || DATA.enemies.boss;
+  return { id: t, def, team: 'enemy' };
+}
+// ============ entities ============
+function newPlayer() {
+  return { x: CENTER.x, y: CENTER.y, vx: 0, vy: 0, face: 0, attackCd: 0, target: null, targetCd: 0, firePulse: 0,
+    dashCd: 0, dashTime: 0, dashDir: { x: 1, y: 0 }, invuln: 0, hitFlash: 0, regenAcc: 0 };
+}
+
+function spawnEnemy(type, elite = false) {
+  const info = enemyDefFor(type, elite);
+  const d = info.def;
+  const ang = rnd(0, TAU);
+  const x = clamp(CENTER.x + Math.cos(ang) * RADII.x, ARENA.x + 16, ARENA.x + ARENA.w - 16);
+  const y = clamp(CENTER.y + Math.sin(ang) * RADII.y, ARENA.y + 14, ARENA.y + ARENA.h - 14);
+  const isBoss = info.id === 'boss' || info.id === 'mirror' || info.id === 'sovereign';
+  const e = {
+    id: info.id, def: d, x, y, elite, boss: isBoss,
+    maxHp: d.hp * enemyStat('hp', isBoss ? 'boss' : (elite ? 'elite' : 'normal')),
+    hp: 1, speed: d.speed * enemyStat('speed', elite ? 'elite' : 'normal'),
+    damage: d.damage * enemyStat('damage', elite ? 'elite' : 'normal'),
+    coreDamage: (d.core_damage || d.damage * 0.7) * enemyStat('damage', elite ? 'elite' : 'normal'),
+    attackInterval: d.attack_interval || 1.2, attackCd: 0.5,
+    element: d.element || 'prism', size: (d.size || 16) * (elite ? 1.25 : 1), shape: d.shape || 'square',
+    color: d.color || '#ff5d73', name: d.name || info.id, armor: d.armor || 0,
+    meleeRange: d.melee_range || (d.range || 40), ranged: !!d.ranged, rangedRange: d.range || 0,
+    projSpeed: d.projectile_speed || 0, aoe: d.aoe || 0, xp: (d.xp || 1) * (elite ? 2 : 1) * (isBoss ? 1 : 1),
+    flash: 0, slow: 0, slowT: 0, rootT: 0, poisonDps: 0, poisonT: 0, poisonTick: 0, poisonEl: 'entropy',
+    dead: false, spawnT: 0.45, phase: 1, summonCd: 3, ringCd: 1.5, fanCd: 2.0, mobCd: rnd(3, 6), orbitDir: Math.random() < 0.5 ? 1 : -1,
+    growthLv: 0, growthRate: d.growth_rate || 0, growthMax: d.growth_max || 5, growthT: d.growth_interval || 2.5,
+    canGrow: !!d.growth || d.shape === 'boss' ? !!d.growth : false,
+  };
+  e.hp = e.maxHp;
+  G.enemies.push(e);
+  if (e.boss) { G.boss = e; toast('首领登场 · ' + e.name, '#ff5edb', 2.2); addShake(8, 0.4); }
+  return e;
+}
+
+function damageEnemy(e, amount, source, element) {
+  if (!e || e.dead) return 0;
+  let real = amount * elemMult(element || 'prism', e.element) * (1 - (e.armor || 0));
+  real = Math.max(1, real);
+  e.hp -= real;
+  e.flash = 1;
+  if (G.player && G.player.hitFlash < 0.3) addText(e.x + rnd(-6, 6), e.y - e.size - 8, Math.round(real), elemMult(element || 'prism', e.element) > 1.2 ? '#ffd166' : '#ffffff', 12);
+  if (e.hp <= 0) killEnemy(e, source);
+  return real;
+}
+
+function killEnemy(e, source) {
+  if (e.dead) return;
+  e.dead = true;
+  G.kills++;
+  if (e.isBoss) G.bossKills = (G.bossKills || 0) + 1;
+  if (G.mods.kill_energy > 0) G.energy = Math.min(G.maxEnergy, G.energy + G.mods.kill_energy);
+  addFx({ type: 'burst', x: e.x, y: e.y, color: e.color, n: e.boss ? 30 : 10, r: e.boss ? 160 : 46, t: 0, dur: 0.45 });
+  addFx({ type: 'ring', x: e.x, y: e.y, color: e.color, r0: e.size, r1: e.size * 2.2, t: 0, dur: 0.35 });
+  addShake(e.boss ? 14 : 1.5, e.boss ? 0.6 : 0.1);
+  const orbs = e.boss ? 6 : (e.elite ? 3 : 1);
+  for (let i = 0; i < orbs; i++) {
+    const a = rnd(0, TAU);
+    G.pickups.push({ kind: 'xp', x: e.x + Math.cos(a) * rnd(0, 18), y: e.y + Math.sin(a) * rnd(0, 18), vx: Math.cos(a) * rnd(20, 60), vy: Math.sin(a) * rnd(20, 60), v: e.xp / orbs, t: 0 });
+  }
+  if (e.boss) { G.boss = null; addFx({ type: 'shockwave', x: e.x, y: e.y, color: '#ff5edb', r: 320, t: 0, dur: 0.7 }); }
+  G.enemies = G.enemies.filter(x => x !== e);
+}
+
+function damageArea(x, y, radius, amount, element, source) {
+  for (const e of G.enemies.slice()) {
+    if (e.dead) continue;
+    if (Math.hypot(e.x - x, e.y - y) <= radius + e.size * 0.4) damageEnemy(e, amount, source || 'spell', element);
+  }
+  addFx({ type: 'ring', x, y, color: ELEM[element] ? ELEM[element].color : '#8df3ff', r0: 12, r1: radius, t: 0, dur: 0.5 });
+  addFx({ type: 'burst', x, y, color: ELEM[element] ? ELEM[element].color : '#8df3ff', n: 18, r: radius * 0.9, t: 0, dur: 0.4 });
+}
+
+function damageLine(x1, y1, x2, y2, width, amount, element, source) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx * dx + dy * dy || 1;
+  for (const e of G.enemies.slice()) {
+    if (e.dead) continue;
+    const t = clamp(((e.x - x1) * dx + (e.y - y1) * dy) / len2, 0, 1);
+    const px = x1 + dx * t, py = y1 + dy * t;
+    if (Math.hypot(e.x - px, e.y - py) <= width * 0.5 + e.size * 0.5) damageEnemy(e, amount, source || 'tower', element);
+  }
+}
+
+function applySlow(e, amount, t) {
+  if (!e || e.dead) return;
+  if (amount > e.slow) e.slow = amount;
+  e.slowT = Math.max(e.slowT, t);
+}
+function applyRoot(e, t) { if (e && !e.dead) e.rootT = Math.max(e.rootT, t); }
+function applyPoison(e, dps, t, el) { if (!e || e.dead) return; e.poisonDps = dps; e.poisonT = t; e.poisonEl = el; }
+
+function damagePlayer(amount) {
+  const p = G.player;
+  if (!p || p.invuln > 0) return;
+  const real = Math.max(1, amount * Math.max(0.25, 1 - G.mods.player_armor));
+  G.hp -= real;
+  G.dmgTaken += real;
+  p.invuln = 0.18; p.hitFlash = 1;
+  addShake(4, 0.18);
+  addFx({ type: 'ring', x: p.x, y: p.y, color: '#ff5d73', r0: 8, r1: 46, t: 0, dur: 0.3 });
+  if (G.hp <= 0) { G.hp = 0; gameOver(); }
+}
+
+function addFx(f) { G.fx.push(f); if (G.fx.length > 200) G.fx.shift(); }
+function addText(x, y, txt, color, size) { G.texts.push({ x, y, txt: String(txt), color, size: size || 12, t: 0, dur: 0.7 }); }
+function addShake(mag, dur) { G.shake = { m: Math.max(G.shake ? G.shake.m : 0, mag), t: dur, d: dur }; }
+
+function radialSpawn(angle) {
+  return { x: CENTER.x + Math.cos(angle) * RADII.x, y: CENTER.y + Math.sin(angle) * RADII.y };
+}
+function safeSpawn(angle) {
+  let a = angle, pos = radialSpawn(a);
+  const p = G.player;
+  if (!p) return pos;
+  for (let guard = 0; guard < 8 && Math.hypot(pos.x - p.x, pos.y - p.y) < 240; guard++) { a += Math.PI * 0.5; pos = radialSpawn(a); }
+  const d = Math.hypot(pos.x - p.x, pos.y - p.y);
+  if (d < 240) {
+    const nx = (pos.x - p.x) / (d || 1), ny = (pos.y - p.y) / (d || 1);
+    pos.x = clamp(p.x + nx * 240, ARENA.x + 24, ARENA.x + ARENA.w - 24);
+    pos.y = clamp(p.y + ny * 240, ARENA.y + 24, ARENA.y + ARENA.h - 24);
+  }
+  return pos;
+}
+
+// ============ towers ============
+function towerCreate(typeId, x, y) {
+  const def = DATA.towers[typeId]; if (!def) return null;
+  return { type: typeId, def, x, y, level: 1, angle: rnd(0, TAU), cd: 0, auraCd: 0, flash: 0, pulse: rnd(0, 5), time: 0, hp: def.hp, maxHp: def.hp, dead: false, target: null, range: def.range, damage: def.damage, interval: def.interval, aoe: def.aoe || 0, slow: def.slow || 0, kind: def.kind, element: def.element || 'prism', color: def.color, shape: def.shape, chainJumps: 2, beamWidth: 26 };
+}
+function towerRecompute(t) {
+  const m = G.mods, lv = t.level;
+  const dmgMult = Math.pow(1.34, lv - 1);
+  t.range = (t.def.range + (lv - 1) * 16 + Math.pow(1.02, lv - 1) * 2) * (1 + m.tower_range);
+  t.damage = t.def.damage * dmgMult * (1 + m.tower_damage);
+  t.interval = Math.max(0.12, t.def.interval * Math.pow(0.925, lv - 1) / (1 + m.tower_rate));
+  t.maxHp = t.def.hp * Math.pow(1.30, lv - 1) * (1 + m.tower_hp);
+  t.hp = Math.min(t.maxHp, t.hp);
+  if (t.isCompanion) applyCompanionTower(t);
+}
+function placeTower(typeId, x, y) {
+  // upgrade existing same-type tower within 62px, else place new
+  let near = null, nd = 62;
+  for (const t of G.towers) { const d = Math.hypot(t.x - x, t.y - y); if (t.type === typeId && d < nd) { near = t; nd = d; } }
+  if (near) {
+    if (near.level >= 4) { toast('棱塔已达最高等级', '#ffd166'); return false; }
+    near.level++; towerRecompute(near); near.flash = 1;
+    addFx({ type: 'ring', x: near.x, y: near.y, color: near.color, r0: 10, r1: 70, t: 0, dur: 0.45 });
+    addText(near.x, near.y - 46, 'Lv.' + near.level, '#ffd166', 15);
+    return true;
+  }
+  const t = towerCreate(typeId, clamp(x, ARENA.x + 20, ARENA.x + ARENA.w - 20), clamp(y, ARENA.y + 20, ARENA.y + ARENA.h - 20));
+  if (!t) return false;
+  towerRecompute(t); t.hp = t.maxHp;
+  G.towers.push(t);
+  addFx({ type: 'ring', x: t.x, y: t.y, color: t.color, r0: 6, r1: 64, t: 0, dur: 0.45 });
+  return true;
+}
+
+function nearestEnemy(x, y, maxR) {
+  let best = null, bd = maxR;
+  for (const e of G.enemies) {
+    if (e.dead) continue;
+    const d = Math.hypot(e.x - x, e.y - y) - e.size * 0.5;
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+function fireTower(t) {
+  t.cd = t.interval * (G.overclock > 0 ? 0.57 : 1);
+  t.flash = 1;
+  const tx = t.target.x, ty = t.target.y;
+  const ang = Math.atan2(ty - t.y, tx - t.x);
+  t.angle = ang;
+  const mx = t.x + Math.cos(ang) * 22, my = t.y + Math.sin(ang) * 22;
+  switch (t.kind) {
+    case 'bolt': fireFriendly(mx, my, tx, ty, t.target, t.damage, 0, 720, t.color, 'bolt', t.element); break;
+    case 'mortar': fireFriendly(mx, my, tx, ty, null, t.damage, t.aoe, 430, t.color, 'mortar', t.element); break;
+    case 'beam':
+      damageLine(mx, my, tx, ty, t.beamWidth, t.damage, t.element, 'tower');
+      addFx({ type: 'beam', x1: mx, y1: my, x2: tx, y2: ty, color: t.color, w: 8 + t.beamWidth * 0.1, t: 0, dur: 0.4 });
+      addFx({ type: 'ring', x: tx, y: ty, color: t.color, r0: 8, r1: 40, t: 0, dur: 0.35 });
+      addShake(2, 0.1);
+      break;
+    case 'sniper':
+      damageLine(mx, my, tx, ty, 12, t.damage * 1.6, t.element, 'tower');
+      addFx({ type: 'beam', x1: mx, y1: my, x2: tx, y2: ty, color: t.color, w: 3, t: 0, dur: 0.5 });
+      addShake(2, 0.08);
+      break;
+    case 'chain': {
+      let cur = t.target, curPos = { x: tx, y: ty }, hit = [];
+      const jumps = t.chainJumps + 1;
+      for (let i = 0; i < jumps; i++) {
+        if (cur && !cur.dead) {
+          damageEnemy(cur, t.damage * (1 - i * 0.12), 'tower', t.element);
+          addFx({ type: 'beam', x1: i === 0 ? mx : hit[hit.length - 1].x, y1: i === 0 ? my : hit[hit.length - 1].y, x2: cur.x, y2: cur.y, color: t.color, w: 5, t: 0, dur: 0.22 });
+          hit.push(cur); curPos = { x: cur.x, y: cur.y };
+        }
+        let next = null, best = 150;
+        for (const e of G.enemies) { if (e.dead || hit.includes(e)) continue; const d = Math.hypot(e.x - curPos.x, e.y - curPos.y); if (d < best) { best = d; next = e; } }
+        cur = next;
+        if (!cur) break;
+      }
+      break;
+    }
+  }
+}
+
+function towerTick(t, dt) {
+  t.time += dt; t.flash = Math.max(0, t.flash - dt * 4); t.cd = Math.max(0, t.cd - dt); t.auraCd = Math.max(0, t.auraCd - dt);
+  if (t.kind === 'repair') {
+    if (t.auraCd <= 0) { t.auraCd = t.interval; let any = false; for (const o of G.towers) { if (o === t) continue; if (Math.hypot(o.x - t.x, o.y - t.y) <= t.range && o.hp < o.maxHp - 0.5) { o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.12); addFx({ type: 'ring', x: o.x, y: o.y, color: '#6cffa8', r0: 5, r1: 34, t: 0, dur: 0.32 }); any = true; } } if (any) addFx({ type: 'ring', x: t.x, y: t.y, color: t.color, r0: 12, r1: t.range, t: 0, dur: 0.35 }); }
+    return;
+  }
+  if (t.kind === 'gravity') {
+    if (t.auraCd <= 0) { t.auraCd = t.interval; for (const e of G.enemies) { if (e.dead) continue; const d = Math.hypot(t.x - e.x, t.y - e.y); if (d <= t.range && d > 12) { const k = Math.min(54, d * 0.22) / d; e.x += (t.x - e.x) * k; e.y += (t.y - e.y) * k; applySlow(e, 0.45, 1); damageEnemy(e, t.damage * 0.35, 'tower', t.element); } } addFx({ type: 'ring', x: t.x, y: t.y, color: t.color, r0: 18, r1: t.range, t: 0, dur: 0.45 }); }
+    return;
+  }
+  if (t.kind === 'venom') {
+    if (t.auraCd <= 0) { t.auraCd = t.interval; let any = false; for (const e of G.enemies) { if (e.dead) continue; if (Math.hypot(t.x - e.x, t.y - e.y) <= t.range) { damageEnemy(e, t.damage * 0.55, 'tower', t.element); applyPoison(e, t.damage * 0.35, 3.5, t.element); any = true; } } if (any) addFx({ type: 'ring', x: t.x, y: t.y, color: t.color, r0: t.range * 0.4, r1: t.range, t: 0, dur: 0.4 }); }
+    return;
+  }
+  if (t.kind === 'aura' || t.kind === 'wall') {
+    if (t.auraCd <= 0) { t.auraCd = t.interval * (G.overclock > 0 ? 0.57 : 1); let any = false; for (const e of G.enemies) { if (e.dead) continue; if (Math.hypot(t.x - e.x, t.y - e.y) <= t.range + e.size * 0.4) { damageEnemy(e, t.damage, 'tower', t.element); applySlow(e, t.slow, 0.7); any = true; } } if (any && Math.random() < 0.2) addFx({ type: 'ring', x: t.x, y: t.y, color: t.color, r0: t.range * 0.45, r1: t.range, t: 0, dur: 0.5 }); }
+    return;
+  }
+  if (t.cd <= 0) {
+    const cand = nearestEnemy(t.x, t.y, t.range);
+    if (cand) { t.target = cand; fireTower(t); }
+  }
+  if (t.target && !t.target.dead) {
+    const desired = Math.atan2(t.target.y - t.y, t.target.x - t.x);
+    let da = desired - t.angle; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+    t.angle += da * Math.min(1, dt * 10);
+  }
+}
+
+// ============ friendly projectiles & enemy bullets ============
+function fireFriendly(x, y, tx, ty, target, damage, aoe, speed, color, kind, element) {
+  const ang = Math.atan2(ty - y, tx - x);
+  G.bullets.push({ x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, tx, ty, target, damage, aoe, kind, color, element, r: kind === 'mortar' ? 6 : 4, life: 2.5, hit: null });
+}
+
+function fireEnemyBullet(x, y, ang, speed, damage, color, r) {
+  if (G.ebullets.length > 520) return;
+  G.ebullets.push({ x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, damage, color: color || '#ff3d5a', r: r || 5, life: 7 });
+}
+
+function enemyFan(e, count, spread, speed, damageMul, targetPos) {
+  const p = targetPos || { x: G.player.x, y: G.player.y };
+  const base = Math.atan2(p.y - e.y, p.x - e.x);
+  for (let i = 0; i < count; i++) {
+    const off = (i - (count - 1) / 2) * spread;
+    fireEnemyBullet(e.x, e.y, base + off, speed, e.damage * (damageMul || 0.6), e.color, 5);
+  }
+}
+
+function bossLogic(e, dt) {
+  // phase 2 at 50%
+  if (e.phase === 1 && e.hp < e.maxHp * 0.5) {
+    e.phase = 2; e.summonCd = 0.6; e.ringCd = 0.5; e.fanCd = 1.0;
+    addFx({ type: 'ring', x: e.x, y: e.y, color: '#ffd166', r0: 20, r1: 260, t: 0, dur: 0.7 });
+    addFx({ type: 'shockwave', x: e.x, y: e.y, color: e.color, r: 260, t: 0, dur: 0.6 });
+    addShake(16, 0.6);
+    toast(`${e.name} · 进入第二阶段`, '#ffd166', 2.0);
+  }
+  e.ringCd -= dt; e.fanCd -= dt; e.summonCd -= dt;
+  const spd = e.id === 'sovereign' ? 200 : (e.id === 'mirror' ? 190 : 210);
+  if (e.ringCd <= 0) {
+    e.ringCd = e.phase === 2 ? 1.5 : 2.1;
+    const n = e.phase === 2 ? (e.id === 'sovereign' ? 18 : 14) : 10;
+    const base = G.time * 0.9;
+    for (let i = 0; i < n; i++) fireEnemyBullet(e.x, e.y, base + (i / n) * TAU, spd, e.damage * 0.55, e.id === 'sovereign' ? '#ffd166' : (e.id === 'mirror' ? '#8df3ff' : '#ff5edb'), 6);
+    if (e.phase === 2) {
+      for (let i = 0; i < n; i++) fireEnemyBullet(e.x, e.y, -base * 0.8 + ((i + 0.5) / n) * TAU, spd * 0.8, e.damage * 0.45, '#ffd166', 5);
+    }
+    addFx({ type: 'ring', x: e.x, y: e.y, color: e.color, r0: 24, r1: 90, t: 0, dur: 0.35 });
+  }
+  if (e.fanCd <= 0) {
+    e.fanCd = e.phase === 2 ? 1.1 : 1.6;
+    enemyFan(e, e.phase === 2 ? 5 : 3, 0.16, 320, 0.5);
+  }
+  if (e.phase === 2 && e.summonCd <= 0) {
+    e.summonCd = e.id === 'sovereign' ? 5.5 : 7.0;
+    if (G.enemies.length < 30) {
+      for (let i = 0; i < 2; i++) {
+        const a = rnd(0, TAU);
+        const add = spawnEnemy(e.id === 'mirror' ? 'diamond' : (e.id === 'sovereign' ? 'swarmling' : 'shooter'));
+        add.x = clamp(e.x + Math.cos(a) * 60, ARENA.x + 14, ARENA.x + ARENA.w - 14);
+        add.y = clamp(e.y + Math.sin(a) * 60, ARENA.y + 14, ARENA.y + ARENA.h - 14);
+      }
+      addFx({ type: 'ring', x: e.x, y: e.y, color: '#b28dff', r0: 10, r1: 100, t: 0, dur: 0.4 });
+    }
+  }
+}
+
+function enemyTick(e, dt) {
+  if (e.dead) return;
+  e.flash = Math.max(0, e.flash - dt * 4); e.spawnT = Math.max(0, e.spawnT - dt);
+  if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slow = 0; }
+  if (e.rootT > 0) e.rootT -= dt;
+  if (e.poisonT > 0) { e.poisonT -= dt; e.poisonTick -= dt; if (e.poisonTick <= 0) { e.poisonTick = 0.5; damageEnemy(e, e.poisonDps * 0.5, 'poison', e.poisonEl); if (e.dead) return; } }
+  e.attackCd = Math.max(0, e.attackCd - dt); e.mobCd = Math.max(0, e.mobCd - dt);
+  if (e.def.growth && e.growthLv < e.growthMax) { e.growthT -= dt; if (e.growthT <= 0) { e.growthT = e.def.growth_interval || 2.5; e.growthLv++; const r = e.growthRate; e.maxHp *= 1 + r; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * r * 0.55); e.damage *= 1 + r * 0.8; e.speed *= 1 + r * 0.16; e.size *= 1.045; e.xp += 1; addFx({ type: 'ring', x: e.x, y: e.y, color: e.color, r0: 8, r1: 64, t: 0, dur: 0.45 }); addText(e.x, e.y - e.size - 18, '进化 Lv.' + e.growthLv, '#ffd166', 12); } }
+  const p = G.player; if (!p) return;
+  const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+  let sp = e.speed * (1 - clamp(e.slow, 0, 0.8));
+  if (e.rootT > 0) sp = 0;
+  const reach = e.meleeRange * 0.72;
+  if (d > reach) { e.x += (dx / d) * sp * dt; e.y += (dy / d) * sp * dt; }
+  e.x = clamp(e.x, ARENA.x + e.size, ARENA.x + ARENA.w - e.size);
+  e.y = clamp(e.y, ARENA.y + e.size, ARENA.y + ARENA.h - e.size);
+  if (e.ranged) {
+    const rr = e.rangedRange || 260;
+    if (d <= rr && e.attackCd <= 0) {
+      e.attackCd = e.attackInterval / (1 + G.mods.enemy_rate);
+      const ang = Math.atan2(dy, dx);
+      if (e.def.aoe) {
+        fireEnemyBullet(e.x, e.y, ang, e.projSpeed || 300, e.damage * 0.8, e.color, 7);
+      } else fireEnemyBullet(e.x, e.y, ang, e.projSpeed || 300, e.damage * 0.8, e.color, 5);
+      addFx({ type: 'ring', x: e.x, y: e.y, color: e.color, r0: 4, r1: 22, t: 0, dur: 0.2 });
+    }
+  } else if (d <= e.meleeRange + e.size * 0.35 && e.attackCd <= 0) {
+    e.attackCd = e.attackInterval / (1 + G.mods.enemy_rate);
+    damagePlayer(e.damage);
+    addFx({ type: 'slash', x: e.x, y: e.y, tx: p.x, ty: p.y, color: e.color, t: 0, dur: 0.18 });
+  }
+  if (e.boss) bossLogic(e, dt);
+  else if (e.mobCd <= 0) {
+    const fan = DIFF_MOB_FAN[G.diff];
+    if (fan > 0) { e.mobCd = rnd(4, 7) / (1 + G.mods.enemy_rate); enemyFan(e, fan, 0.18, e.projSpeed || 250, 0.42); } else e.mobCd = 99;
+  }
+}
+// ============ player ============
+const keys = {};
+window.addEventListener('keydown', (ev) => {
+  const k = ev.key.toLowerCase();
+  keys[k] = true;
+  if (G.screen === 'play' && (k === 'escape' || k === 'p')) togglePause();
+  if (G.screen === 'play' && k >= '1' && k <= '5') selectCard(parseInt(k, 10) - 1);
+  if (G.screen === 'play' && k === ' ') { ev.preventDefault(); tryDash(); }
+  if (G.screen === 'play' && k === 'b') { G.selected = -1; updateHandUI(); }
+});
+window.addEventListener('keyup', (ev) => { keys[ev.key.toLowerCase()] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+function tryDash() {
+  const p = G.player; if (!p || p.dashCd > 0) return;
+  let dx = 0, dy = 0;
+  if (keys['a'] || keys['arrowleft']) dx -= 1;
+  if (keys['d'] || keys['arrowright']) dx += 1;
+  if (keys['w'] || keys['arrowup']) dy -= 1;
+  if (keys['s'] || keys['arrowdown']) dy += 1;
+  if (dx === 0 && dy === 0) { dx = Math.cos(p.face); dy = Math.sin(p.face); }
+  const l = Math.hypot(dx, dy) || 1;
+  p.dashDir = { x: dx / l, y: dy / l };
+  p.dashTime = 0.14; p.dashCd = 2.6; p.invuln = 0.34;
+  addFx({ type: 'ring', x: p.x, y: p.y, color: '#8df3ff', r0: 6, r1: 42, t: 0, dur: 0.3 });
+}
+
+function playerTick(dt) {
+  const p = G.player, st = playerStats();
+  p.attackCd = Math.max(0, p.attackCd - dt); p.targetCd -= dt; p.dashCd = Math.max(0, p.dashCd - dt);
+  p.invuln = Math.max(0, p.invuln - dt); p.hitFlash = Math.max(0, p.hitFlash - dt * 4); p.firePulse = Math.max(0, p.firePulse - dt * 6);
+  p.dashTime = Math.max(0, p.dashTime - dt);
+  let dx = 0, dy = 0;
+  if (keys['a'] || keys['arrowleft']) dx -= 1;
+  if (keys['d'] || keys['arrowright']) dx += 1;
+  if (keys['w'] || keys['arrowup']) dy -= 1;
+  if (keys['s'] || keys['arrowdown']) dy += 1;
+  let sp = st.speed;
+  if (p.dashTime > 0) { dx = p.dashDir.x; dy = p.dashDir.y; sp = st.speed * 2.8; }
+  const l = Math.hypot(dx, dy);
+  if (l > 0) { dx /= l; dy /= l; p.x += dx * sp * dt; p.y += dy * sp * dt; p.face = Math.atan2(dy, dx); }
+  p.x = clamp(p.x, ARENA.x + 10, ARENA.x + ARENA.w - 10);
+  p.y = clamp(p.y, ARENA.y + 10, ARENA.y + ARENA.h - 10);
+  // regen
+  if (st.regen > 0 && G.hp < G.maxHp) G.hp = Math.min(G.maxHp, G.hp + st.regen * dt);
+  // auto target & fire
+  p.targetCd -= 0;
+  if (p.targetCd <= 0) { p.targetCd = 0.10; p.target = nearestEnemy(p.x, p.y, 520); }
+  if (p.target && p.target.dead) p.target = nearestEnemy(p.x, p.y, 520);
+  if (p.target && p.attackCd <= 0) {
+    const t = p.target;
+    p.attackCd = st.interval;
+    p.face = Math.atan2(t.y - p.y, t.x - p.x);
+    const crit = Math.random() < st.crit;
+    const dmg = st.damage * (crit ? st.critMult : 1);
+    const shots = 1 + G.mods.multishot;
+    for (let i = 0; i < shots; i++) {
+      const off = (i - (shots - 1) / 2) * 0.148;
+      const ang = Math.atan2(t.y - p.y, t.x - p.x) + off;
+      fireFriendly(p.x + Math.cos(ang) * 14, p.y + Math.sin(ang) * 14, t.x + Math.cos(ang) * 40, t.y + Math.sin(ang) * 40, t, dmg, 0, 760, crit ? '#ffd166' : '#8df3ff', 'bolt', 'prism');
+      G.bullets[G.bullets.length - 1].crit = crit;
+    }
+    p.firePulse = 1;
+  }
+}
+
+function bulletTick(b, dt) {
+  b.life -= dt; if (b.life <= 0) { b.dead = true; return; }
+  if (b.kind === 'mortar') {
+    const d = Math.hypot(b.tx - b.x, b.ty - b.y), step = Math.hypot(b.vx, b.vy) * dt;
+    if (d <= step) {
+      b.dead = true;
+      damageArea(b.tx, b.ty, b.aoe, b.damage, b.element, 'tower');
+      addFx({ type: 'ring', x: b.tx, y: b.ty, color: b.color, r0: 8, r1: b.aoe, t: 0, dur: 0.4 });
+      return;
+    }
+  }
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  if (b.kind === 'bolt') {
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      if (Math.hypot(e.x - b.x, e.y - b.y) <= e.size + b.r) {
+        b.dead = true; damageEnemy(e, b.damage, 'player', b.element);
+        addFx({ type: 'hit', x: b.x, y: b.y, color: b.color, t: 0, dur: 0.2 });
+        return;
+      }
+    }
+  }
+  if (b.x < ARENA.x - 40 || b.x > ARENA.x + ARENA.w + 40 || b.y < ARENA.y - 40 || b.y > ARENA.y + ARENA.h + 40) b.dead = true;
+}
+
+function ebulletTick(b, dt) {
+  b.life -= dt; if (b.life <= 0) { b.dead = true; return; }
+  const px = b.x, py = b.y;
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  const p = G.player;
+  if (!p) return;
+  // swept segment check against player
+  const sx = b.x - px, sy = b.y - py, l2 = sx * sx + sy * sy || 1;
+  const t = clamp(((p.x - px) * sx + (p.y - py) * sy) / l2, 0, 1);
+  const cx = px + sx * t, cy = py + sy * t;
+  const rr = b.r + 8;
+  if ((cx - p.x) * (cx - p.x) + (cy - p.y) * (cy - p.y) <= rr * rr) {
+    if (p.invuln <= 0) { b.dead = true; damagePlayer(b.damage); }
+    return;
+  }
+  if (b.x < ARENA.x - 60 || b.x > ARENA.x + ARENA.w + 60 || b.y < ARENA.y - 60 || b.y > ARENA.y + ARENA.h + 60) b.dead = true;
+}
+
+// ============ allies ============
+function spawnAlly(unitId, x, y) {
+  const d = DATA.units[unitId]; if (!d) return false;
+  if (G.allies.length >= G.unitCap) { toast('棱卫已达上限（' + G.unitCap + '）', '#ffd166'); return false; }
+  const hp = d.hp * (1 + G.mods.unit_hp);
+  G.allies.push({ id: unitId, def: d, x: clamp(x, ARENA.x + 16, ARENA.x + ARENA.w - 16), y: clamp(y, ARENA.y + 16, ARENA.y + ARENA.h - 16), hp, maxHp: hp, size: d.size || 15, shape: d.shape || 'triangle', color: d.color || '#67f5ff', element: d.element || 'prism', damage: d.damage * (1 + G.mods.unit_damage), interval: d.interval || 1, cd: rnd(0, 0.4), range: d.range || 40, speed: d.speed || 100, ranged: !!d.ranged, projSpeed: d.projectile_speed || 500, aoe: d.aoe || 0, suicide: !!d.suicide, guardian: !!d.guardian, dead: false, flash: 0, attackCd: 0, angle: 0 });
+  return true;
+}
+
+function allyTick(a, dt) {
+  if (a.dead) return;
+  a.flash = Math.max(0, a.flash - dt * 5); a.cd = Math.max(0, a.cd - dt); a.attackCd = Math.max(0, a.attackCd - dt);
+  const p = G.player;
+  let target = nearestEnemy(a.x, a.y, 520);
+  const followX = p.x + Math.cos(a.angle) * 70, followY = p.y + Math.sin(a.angle) * 70;
+  if (target) {
+    const dx = target.x - a.x, dy = target.y - a.y, d = Math.hypot(dx, dy) || 1;
+    const keep = a.ranged ? a.range * 0.85 : a.range * 0.75;
+    if (d > keep) { a.x += (dx / d) * a.speed * dt; a.y += (dy / d) * a.speed * dt; }
+    a.facing = Math.atan2(dy, dx);
+    if (a.ranged) {
+      if (d <= a.range && a.cd <= 0) {
+        a.cd = a.interval; a.flash = 1;
+        const ang = Math.atan2(dy, dx);
+        if (a.aoe > 0) fireFriendly(a.x, a.y, target.x, target.y, null, a.damage, a.aoe, a.projSpeed, a.color, 'mortar', a.element);
+        else fireFriendly(a.x, a.y, target.x, target.y, target, a.damage, 0, a.projSpeed, a.color, 'bolt', a.element);
+      }
+    } else if (d <= a.range + target.size * 0.5 + a.size * 0.5 && a.cd <= 0) {
+      a.cd = a.interval; a.flash = 1;
+      if (a.suicide) { a.dead = true; damageArea(a.x, a.y, a.aoe > 0 ? a.aoe : 46, a.damage, a.element, 'unit'); addFx({ type: 'burst', x: a.x, y: a.y, color: a.color, n: 16, r: 70, t: 0, dur: 0.4 }); return; }
+      if (a.aoe > 0) damageArea(target.x, target.y, a.aoe, a.damage, a.element, 'unit');
+      else damageEnemy(target, a.damage, 'unit', a.element);
+      addFx({ type: 'slash', x: a.x, y: a.y, tx: target.x, ty: target.y, color: a.color, t: 0, dur: 0.18 });
+    }
+  } else {
+    const dx = followX - a.x, dy = followY - a.y, d = Math.hypot(dx, dy) || 1;
+    if (d > 34) { a.x += (dx / d) * a.speed * dt; a.y += (dy / d) * a.speed * dt; }
+  }
+  a.x = clamp(a.x, ARENA.x + 10, ARENA.x + ARENA.w - 10);
+  a.y = clamp(a.y, ARENA.y + 10, ARENA.y + ARENA.h - 10);
+}
+
+// ============ zones ============
+function spawnZone(kind, x, y, r, dur, color, element) {
+  G.zones.push({ kind, x, y, r, t: 0, dur, color: color || '#8df3ff', element: element || 'prism', tick: 0, caged: false });
+  if (kind === 'cage') { for (const e of G.enemies) { if (!e.dead && Math.hypot(e.x - x, e.y - y) <= r + e.size * 0.4) { damageEnemy(e, 14, 'spell', element); applyRoot(e, 2.5); } } }
+}
+function zoneTick(z, dt) {
+  z.t += dt; if (z.t >= z.dur) { z.dead = true; return; }
+  if (z.kind === 'gravity') {
+    z.tick -= dt;
+    if (z.tick <= 0) {
+      z.tick = 0.5;
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        const d = Math.hypot(e.x - z.x, e.y - z.y);
+        if (d <= z.r && d > 6) {
+          e.x += ((z.x - e.x) / d) * Math.min(70, d * 0.3); e.y += ((z.y - e.y) / d) * Math.min(70, d * 0.3);
+          applySlow(e, 0.45, 1.2);
+          damageEnemy(e, 5 * (1 + G.mods.spell_damage), 'spell', z.element);
+        }
+      }
+    }
+  } else if (z.kind === 'cage') {
+    for (const e of G.enemies) { if (!e.dead && Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.size * 0.4) applyRoot(e, 0.3); }
+  }
+}
+
+// ============ spells ============
+function castSpell(card, x, y) {
+  const id = card.id;
+  const el = DATA.spell_elements[id] || 'prism';
+  const power = 1 + G.mods.spell_damage;
+  const col = card.accent || ELEM[el].color;
+  x = clamp(x, ARENA.x + 8, ARENA.x + ARENA.w - 8); y = clamp(y, ARENA.y + 8, ARENA.y + ARENA.h - 8);
+  switch (id) {
+    case 'fractal_burst':
+      damageArea(x, y, 116, 40 * power, el, 'spell'); addShake(6, 0.22); break;
+    case 'gravity_well':
+      spawnZone('gravity', x, y, 155, 3.5, col, el); addFx({ type: 'ring', x, y, color: col, r0: 10, r1: 155, t: 0, dur: 0.5 }); break;
+    case 'pentagram_cage':
+      spawnZone('cage', x, y, 128, 2.5, col, el); addShake(3, 0.16); break;
+    case 'arc_chain': {
+      const hit = []; let cx = x, cy = y;
+      for (let i = 0; i < 4; i++) {
+        let best = null, bd = i === 0 ? 190 : 175;
+        for (const e of G.enemies) { if (e.dead || hit.includes(e)) continue; const d = Math.hypot(e.x - cx, e.y - cy); if (d < bd) { bd = d; best = e; } }
+        if (!best) break;
+        damageEnemy(best, (26 - i * 3) * power, 'spell', el);
+        addFx({ type: 'beam', x1: cx, y1: cy, x2: best.x, y2: best.y, color: col, w: 5, t: 0, dur: 0.22 });
+        cx = best.x; cy = best.y; hit.push(best);
+      }
+      addShake(2.5, 0.12); break;
+    }
+    case 'frost_ring':
+      for (const e of G.enemies) { if (!e.dead && Math.hypot(e.x - x, e.y - y) <= 145 + e.size * 0.5) { damageEnemy(e, 12 * power, 'spell', el); applyRoot(e, 1.2); applySlow(e, 0.55, 2.4); } }
+      addFx({ type: 'ring', x, y, color: col, r0: 16, r1: 145, t: 0, dur: 0.55 }); addFx({ type: 'burst', x, y, color: col, n: 20, r: 120, t: 0, dur: 0.4 }); addShake(2, 0.12); break;
+    case 'rally':
+      for (const a of G.allies) { if (!a.dead) { a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.25); addFx({ type: 'ring', x: a.x, y: a.y, color: col, r0: 5, r1: 38, t: 0, dur: 0.4 }); } }
+      G.rally = 6; addFx({ type: 'ring', x: G.player.x, y: G.player.y, color: col, r0: 12, r1: 120, t: 0, dur: 0.55 }); toast('棱卫号令 · 全体棱卫攻击强化 6 秒', col, 1.8); break;
+    case 'prism_volley':
+      for (const t of G.towers) { t.cd = 0; addFx({ type: 'ring', x: t.x, y: t.y, color: col, r0: 5, r1: 38, t: 0, dur: 0.35 }); }
+      toast('棱镜齐射 · 所有棱塔立即装填', col, 1.5); addShake(3, 0.12); break;
+    case 'overclock':
+      G.overclock = 8; for (const t of G.towers) addFx({ type: 'ring', x: t.x, y: t.y, color: '#ffd166', r0: 8, r1: 55, t: 0, dur: 0.5 });
+      toast('超频协议 · 全部棱塔攻速 +75%', '#ffd166', 2.0); break;
+    default: toast('未知的几何指令', '#ff5d73', 1.2); return false;
+  }
+  return true;
+}
+
+// ============ cards ============
+function cardOf(id) { const c = DATA.cards[id]; return c ? { id, ...c } : null; }
+function startRun(mode, diff) {
+  G.mode = mode; G.diff = diff; G.wave = 0; G.act = 1; G.time = 0;
+  G.hp = 100; G.maxHp = 100; G.level = 1; G.xp = 0; G.xpNext = 5; G.energy = 4; G.maxEnergy = 6; G.currency = 0; G.kills = 0; G.dmgTaken = 0;
+  G.enemies = []; G.towers = []; G.allies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.zones = []; G.fx = []; G.texts = []; G.toasts = []; G.shake = null;
+  G.mods = { ...MOD_DEFAULTS }; G.upgrades = {}; G.runUpgrades = {}; G.deck = DATA.starter_deck.slice(); G.hand = []; G.drawPile = []; G.discardPile = [];
+  G.overclock = 0; G.rally = 0; G.boss = null; G.selected = -1; G.bossWarned = false;
+  G.player = newPlayer();
+  applyRunStart();
+  recomputeMods();
+  G.hp = G.maxHp;
+  G.currency = startingCurrency();
+  hideAllOverlays();
+  G.screen = 'play'; $('hud').style.display = 'flex'; $('overlay').style.display = 'none';
+  startWave(0);
+}
+function startWave(idx) {
+  G.wave = idx; G.plan = buildSpawnPlan(idx); G.planIdx = 0; G.waveActive = true; G.waveTime = 0;
+  G.energy = startEnergy(); G.selected = -1;
+  G.player.x = CENTER.x; G.player.y = CENTER.y; G.player.invuln = 1.2;
+  const w = DATA.waves[idx % DATA.waves.length];
+  G.drawPile = G.deck.slice().sort(() => Math.random() - 0.5);
+  G.discardPile = []; G.hand = [];
+  drawCards(5);
+  onWaveStart();
+  toast((w.boss ? '终局 · ' + w.name : '回响生存 · ' + w.name), w.boss ? '#ff5edb' : '#8df3ff', 2.4);
+  updateHandUI();
+}
+function drawCards(n) {
+  while (G.hand.length < G.handLimit && n > 0) {
+    if (G.drawPile.length === 0) { if (G.discardPile.length === 0) break; G.drawPile = G.discardPile.slice().sort(() => Math.random() - 0.5); G.discardPile = []; }
+    const id = G.drawPile.pop(); G.hand.push(cardOf(id)); n--;
+  }
+}
+function selectCard(i) {
+  if (G.screen !== 'play') return;
+  if (i < 0 || i >= G.hand.length) return;
+  G.selected = (G.selected === i) ? -1 : i;
+  updateHandUI();
+}
+function playCardAt(i, tx, ty) {
+  if (G.screen !== 'play' || i < 0 || i >= G.hand.length) return false;
+  const card = G.hand[i];
+  const cost = card.cost || 1;
+  if (G.energy + 0.001 < cost) { toast('棱能不足', '#ff5d73', 1.4); return false; }
+  const pos = { x: clamp(tx, ARENA.x + 8, ARENA.x + ARENA.w - 8), y: clamp(ty, ARENA.y + 8, ARENA.y + ARENA.h - 8) };
+  let ok = false;
+  if (card.category === 'tower') ok = placeTower(card.tower, pos.x, pos.y);
+  else if (card.category === 'unit') ok = spawnAlly(card.unit, pos.x, pos.y);
+  else {
+    if (card.target !== 'global') addFx({ type: 'ring', x: pos.x, y: pos.y, color: card.accent || '#8df3ff', r0: 4, r1: card.radius || 40, t: 0, dur: 0.3 });
+    ok = castSpell(card, pos.x, pos.y);
+  }
+  if (!ok) return false;
+  G.energy = Math.max(0, G.energy - cost);
+  G.hand.splice(i, 1); G.discardPile.push(card.id);
+  G.selected = -1;
+  drawCards(1);
+  updateHandUI();
+  return true;
+}
+
+// ============ pickups / xp / levelup ============
+function pickupTick(o, dt) {
+  o.t += dt;
+  const p = G.player; const st = playerStats();
+  const d = Math.hypot(p.x - o.x, p.y - o.y);
+  if (d < st.pickup) { const k = Math.min(1, dt * 9); o.x += (p.x - o.x) * k; o.y += (p.y - o.y) * k; }
+  else { o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 0.94; o.vy *= 0.94; }
+  if (d < 18) { o.dead = true; gainXp(o.v); }
+}
+function gainXp(v) {
+  G.xp += v * (1 + G.mods.xp_gain);
+  if (G.xp >= G.xpNext && G.screen === 'play') openLevelup();
+}
+function openLevelup() {
+  G.screen = 'levelup';
+  const pool = DATA.upgrades.filter(u => (G.upgrades[u.mod] || 0) < (DATA.max_stacks[u.mod] ?? 99));
+  const picks = []; const used = {};
+  while (picks.length < 3 && usedCount(picks) < pool.length) {
+    const u = pool[(Math.random() * pool.length) | 0];
+    if (used[u.id]) continue; used[u.id] = true; picks.push(u);
+  }
+  G.levelChoices = picks;
+  showLevelupUI();
+}
+function usedCount(a) { return a.length; }
+function chooseUpgrade(u) {
+  G.upgrades[u.mod] = (G.upgrades[u.mod] || 0) + 1;
+  G.runUpgrades[u.mod] = (G.runUpgrades[u.mod] || 0) + u.amount;
+  G.level++; G.xp = Math.max(0, G.xp - G.xpNext); G.xpNext = 5 + G.level * 4.5;
+  $('overlay').style.display = 'none'; G.screen = 'play';
+  recomputeMods();
+  if (u.mod === 'energy_slot') G.energy = G.maxEnergy;
+  if (u.mod === 'player_hp') G.hp = Math.min(G.maxHp, G.hp + u.amount);
+  if (isMilestoneNow()) { openCompanionMilestone(); return; }
+  if (G.xp >= G.xpNext) openLevelup();
+}
+
+// ============ wave flow ============
+function onWaveCleared() {
+  G.waveActive = false;
+  G.hp = Math.min(G.maxHp, G.hp + 3);
+  addFx({ type: 'ring', x: G.player.x, y: G.player.y, color: '#6cffa8', r0: 12, r1: 130, t: 0, dur: 0.6 });
+  const w = DATA.waves[G.wave];
+  const isBoss = !!w.boss;
+  addCurrency(isBoss ? 30 : 12);
+  if (isBoss) { if (G.mode === 'endless') { G.act++; grantRandomBoon(); openReward(); return; } victory(); return; }
+  openShop();
+}
+function rewardPool() {
+  const ids = Object.keys(DATA.cards);
+  const weights = DATA.rarity_chance;
+  return ids.filter(id => { const c = DATA.cards[id]; if (c.rarity === 'rare' && G.wave < 2) return false; return true; }).map(id => ({ id, w: weights[DATA.cards[id].rarity] || 1 }));
+}
+function openReward() {
+  G.screen = 'reward';
+  const pool = rewardPool(); const picks = [];
+  while (picks.length < 3) {
+    let total = 0; for (const p of pool) total += p.w;
+    let r = Math.random() * total, chosen = pool[0];
+    for (const p of pool) { r -= p.w; if (r <= 0) { chosen = p; break; } }
+    if (picks.includes(chosen.id)) { if (picks.length >= pool.length - 1) break; continue; }
+    picks.push(chosen.id);
+  }
+  G.rewardChoices = picks;
+  showRewardUI();
+}
+function chooseReward(id) {
+  G.deck.push(id);
+  $('overlay').style.display = 'none'; G.screen = 'play';
+  let nw = G.wave + 1; if (nw >= DATA.waves.length) nw = 0;
+  if (shouldOfferBoon(G.wave)) { openBoonChoice(nw); return; }
+  startWave(nw);
+}
+function gameOver() {
+  G.screen = 'gameover';
+  $('overlay').style.display = 'none';
+  $('endTitle').textContent = '回响中止';
+  $('endSub').textContent = `抵达第 ${G.wave + 1} 波 · 击杀 ${G.kills} · 用时 ${fmtTime(G.time)}` + settleRun(false);
+  $('endScreen').style.display = 'flex';
+}
+function victory() {
+  G.screen = 'victory';
+  $('endTitle').textContent = '棱镜守住了';
+  $('endSub').textContent = `击杀 ${G.kills} · 承受伤害 ${Math.round(G.dmgTaken)} · 用时 ${fmtTime(G.time)}` + settleRun(true);
+  $('endScreen').style.display = 'flex';
+}
+function togglePause() {
+  if (G.screen === 'play') { G.screen = 'pause'; $('pauseScreen').style.display = 'flex'; }
+  else if (G.screen === 'pause') { G.screen = 'play'; $('pauseScreen').style.display = 'none'; }
+}
+function fmtTime(t) { const s = Math.floor(t); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+// ============ main loop ============
+function update(dt) {
+  G.time += dt;
+  G.energy = Math.min(G.maxEnergy, G.energy + 0.45 * (1 + G.mods.energy_regen) * dt);
+  G.overclock = Math.max(0, G.overclock - dt); G.rally = Math.max(0, G.rally - dt);
+  playerTick(dt);
+  if (typeof companionTick === 'function') companionTick(dt);
+  G.waveTime += dt;
+  while (G.planIdx < G.plan.length && G.plan[G.planIdx].at <= G.waveTime) {
+    const it = G.plan[G.planIdx++];
+    spawnEnemy(it.type, it.elite);
+  }
+  for (const e of G.enemies.slice()) enemyTick(e, dt);
+  for (const t of G.towers) towerTick(t, dt);
+  for (const a of G.allies.slice()) allyTick(a, dt);
+  G.allies = G.allies.filter(a => !a.dead);
+  for (const b of G.bullets) bulletTick(b, dt);
+  G.bullets = G.bullets.filter(b => !b.dead);
+  for (const b of G.ebullets) ebulletTick(b, dt);
+  G.ebullets = G.ebullets.filter(b => !b.dead);
+  for (const z of G.zones) zoneTick(z, dt);
+  G.zones = G.zones.filter(z => !z.dead);
+  for (const o of G.pickups) pickupTick(o, dt);
+  G.pickups = G.pickups.filter(o => !o.dead);
+  for (const f of G.fx) f.t += dt;
+  G.fx = G.fx.filter(f => f.t < f.dur);
+  for (const t of G.texts) t.t += dt;
+  G.texts = G.texts.filter(t => t.t < t.dur);
+  for (const t of G.toasts) t.t -= dt;
+  if (G.toasts.some(t => t.t <= 0)) { G.toasts = G.toasts.filter(t => t.t > 0); renderToasts(); }
+  if (G.shake) { G.shake.t -= dt; if (G.shake.t <= 0) G.shake = null; }
+  if (G.screen === 'play' && G.waveActive && G.planIdx >= G.plan.length && G.enemies.length === 0) onWaveCleared();
+}
+
+// ============ rendering ============
+const canvas = $('game'); const ctx = canvas.getContext('2d');
+let viewScale = 1, viewOff = { x: 0, y: 0 };
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  viewScale = Math.min(w / W, h / H);
+  viewOff.x = (w - W * viewScale) / 2; viewOff.y = (h - H * viewScale) / 2;
+}
+window.addEventListener('resize', resize);
+
+function toWorld(clientX, clientY) {
+  return { x: (clientX - viewOff.x) / viewScale, y: (clientY - viewOff.y) / viewScale };
+}
+
+function polyPath(x, y, r, sides, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < sides; i++) { const a = rot + (i / sides) * TAU; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+  ctx.closePath();
+}
+function starPath(x, y, r, points, inner) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) { const a = -Math.PI / 2 + (i / (points * 2)) * TAU; const rr = i % 2 === 0 ? r : r * inner; const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+  ctx.closePath();
+}
+function drawShape(shape, x, y, r, rot) {
+  switch (shape) {
+    case 'circle': ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); break;
+    case 'triangle': polyPath(x, y, r, 3, rot); break;
+    case 'square': polyPath(x, y, r, 4, rot + Math.PI / 4); break;
+    case 'diamond': polyPath(x, y, r, 4, rot); break;
+    case 'hex': polyPath(x, y, r, 6, rot + Math.PI / 6); break;
+    case 'star': starPath(x, y, r, 5, 0.45); break;
+    case 'ring': ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); break;
+    case 'boss': polyPath(x, y, r, 8, rot); break;
+    default: polyPath(x, y, r, 4, rot + Math.PI / 4);
+  }
+}
+function polyStroke(x, y, r, sides, rot, color, lw) { polyPath(x, y, r, sides, rot); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.stroke(); }
+
+function render() {
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, dpr * viewOff.x, dpr * viewOff.y);
+  let sx = 0, sy = 0;
+  if (G.shake) { const k = G.shake.t / G.shake.d; sx = rnd(-1, 1) * G.shake.m * k; sy = rnd(-1, 1) * G.shake.m * k; }
+  ctx.save(); ctx.translate(sx, sy);
+  drawBackground();
+  if (G.screen === 'play' || G.screen === 'pause' || G.screen === 'reward' || G.screen === 'levelup') drawWorld();
+  ctx.restore();
+}
+
+function drawBackground() {
+  // arena frame
+  ctx.fillStyle = 'rgba(10,16,32,0.9)';
+  ctx.fillRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+  ctx.strokeStyle = 'rgba(80,150,200,0.35)'; ctx.lineWidth = 2;
+  ctx.strokeRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
+  ctx.strokeStyle = 'rgba(70,130,180,0.12)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 6; i++) { const y = ARENA.y + (ARENA.h / 6) * i; ctx.beginPath(); ctx.moveTo(ARENA.x + 10, y); ctx.lineTo(ARENA.x + ARENA.w - 10, y); ctx.stroke(); }
+  for (let i = 1; i < 8; i++) { const x = ARENA.x + (ARENA.w / 8) * i; ctx.beginPath(); ctx.moveTo(x, ARENA.y + 10); ctx.lineTo(x, ARENA.y + ARENA.h - 10); ctx.stroke(); }
+  // concentric rings around the center
+  for (let i = 3; i >= 1; i--) {
+    ctx.beginPath(); ctx.ellipse(CENTER.x, CENTER.y, (RADII.x * i) / 3 * 0.95, (RADII.y * i) / 3 * 0.95, 0, 0, TAU);
+    ctx.strokeStyle = `rgba(90,180,220,${0.05 + i * 0.02})`; ctx.lineWidth = 1; ctx.stroke();
+  }
+  // spawn ring
+  ctx.beginPath(); ctx.ellipse(CENTER.x, CENTER.y, RADII.x, RADII.y, 0, 0, TAU);
+  ctx.strokeStyle = 'rgba(120,80,160,0.22)'; ctx.lineWidth = 2; ctx.stroke();
+}
+
+function drawWorld() {
+  // targeting preview when a card is selected
+  if (G.selected >= 0 && G.hand[G.selected]) {
+    const card = G.hand[G.selected];
+    const m = G.mouse;
+    ctx.save();
+    if (card.category === 'tower') {
+      const r = DATA.towers[card.tower].range;
+      ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, TAU); ctx.strokeStyle = rgba(card.accent || '#8df3ff', 0.5); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = rgba(card.accent || '#8df3ff', 0.06); ctx.fill();
+    } else if (card.category === 'spell' && card.target !== 'global') {
+      const r = card.radius || 80;
+      ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, TAU); ctx.strokeStyle = rgba(card.accent || '#8df3ff', 0.6); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = rgba(card.accent || '#8df3ff', 0.07); ctx.fill();
+    } else if (card.category === 'unit') {
+      ctx.beginPath(); ctx.arc(m.x, m.y, 28, 0, TAU); ctx.strokeStyle = rgba(card.accent || '#8df3ff', 0.6); ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+  // zones
+  for (const z of G.zones) {
+    const k = 1 - z.t / z.dur;
+    ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU);
+    ctx.fillStyle = rgba(z.color, 0.06 * (0.5 + k * 0.5)); ctx.fill();
+    ctx.strokeStyle = rgba(z.color, 0.55 * (0.4 + k * 0.6)); ctx.lineWidth = 2; ctx.stroke();
+    const rot = z.kind === 'cage' ? Math.PI / 2 : G.time * 1.2;
+    const pts = z.kind === 'cage' ? 5 : 3;
+    ctx.beginPath();
+    for (let i = 0; i <= pts; i++) { const a = rot + (i / pts) * TAU; const px = z.x + Math.cos(a) * z.r * 0.8, py = z.y + Math.sin(a) * z.r * 0.8; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    ctx.strokeStyle = rgba(z.color, 0.35); ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  // pickups
+  for (const o of G.pickups) { ctx.beginPath(); ctx.arc(o.x, o.y, 4, 0, TAU); ctx.fillStyle = '#8df3ff'; ctx.fill(); ctx.beginPath(); ctx.arc(o.x, o.y, 7, 0, TAU); ctx.strokeStyle = 'rgba(141,243,255,0.3)'; ctx.stroke(); }
+  // range rings for support towers
+  for (const t of G.towers) {
+    if (t.kind === 'aura' || t.kind === 'wall' || t.kind === 'venom' || t.kind === 'gravity') {
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.range, 0, TAU);
+      ctx.strokeStyle = rgba(t.color, 0.18); ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = rgba(t.color, 0.03); ctx.fill();
+    }
+  }
+  // towers
+  for (const t of G.towers) {
+    ctx.save(); ctx.translate(t.x, t.y);
+    const pulse = 0.5 + 0.5 * Math.sin(t.time * 3 + t.x * 0.01);
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, TAU); ctx.strokeStyle = rgba(t.color, 0.22); ctx.lineWidth = 1; ctx.stroke();
+    const col = t.flash > 0.5 ? '#ffffff' : t.color;
+    ctx.rotate(t.angle);
+    // barrel
+    ctx.strokeStyle = rgba(col, 0.9); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(26 + t.level * 3, 0); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(26 + t.level * 3, 0, 2.2, 0, TAU); ctx.fill();
+    ctx.rotate(-t.angle);
+    drawShape(t.shape, 0, 0, 16, t.time * 0.4);
+    ctx.fillStyle = rgba(col, 0.16); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Lv.' + t.level, 0, 34);
+    ctx.restore();
+  }
+  // allies
+  for (const a of G.allies) {
+    ctx.save(); ctx.translate(a.x, a.y);
+    drawShape(a.shape, 0, 0, a.size, G.time * 0.6 + a.x * 0.01);
+    ctx.fillStyle = rgba(a.color, a.flash > 0.5 ? 0.9 : 0.25); ctx.fill();
+    ctx.strokeStyle = a.color; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.restore();
+  }
+  // enemies
+  for (const e of G.enemies) {
+    ctx.save(); ctx.translate(e.x, e.y);
+    if (e.spawnT > 0) { const k = 1 - e.spawnT / 0.45; ctx.globalAlpha = clamp(k, 0.2, 1); }
+    if (e.boss) {
+      ctx.beginPath(); ctx.arc(0, 0, e.size * (1.5 + 0.05 * Math.sin(G.time * 4)), 0, TAU);
+      ctx.strokeStyle = rgba(e.color, 0.45); ctx.lineWidth = 2; ctx.stroke();
+    }
+    const rot = e.boss ? G.time * 0.5 : G.time * 0.8;
+    drawShape(e.shape, 0, 0, e.size, rot);
+    ctx.fillStyle = rgba(e.color, e.flash > 0.4 ? 0.85 : 0.2); ctx.fill();
+    ctx.strokeStyle = e.elite ? '#ffd166' : e.color; ctx.lineWidth = e.boss ? 3 : 2; ctx.stroke();
+    if (e.elite) { ctx.beginPath(); ctx.arc(0, 0, e.size + 5, 0, TAU); ctx.strokeStyle = 'rgba(255,209,102,0.5)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    if (e.rootT > 0) { ctx.beginPath(); ctx.arc(0, 0, e.size + 3, 0, TAU); ctx.strokeStyle = '#8df3ff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (e.slowT > 0) { ctx.beginPath(); ctx.arc(0, 0, e.size + 7, 0, TAU); ctx.strokeStyle = 'rgba(141,243,255,0.4)'; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.restore();
+    // hp bars
+    if ((e.boss || e.elite || e.hp < e.maxHp) && e.hp < e.maxHp - 0.01) {
+      const w = e.boss ? 90 : 30, h = e.boss ? 6 : 3;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(e.x - w / 2, e.y - e.size - 12, w, h);
+      ctx.fillStyle = e.boss ? '#ff5edb' : (e.hp / e.maxHp > 0.5 ? '#6cffa8' : '#ff5d73');
+      ctx.fillRect(e.x - w / 2, e.y - e.size - 12, w * clamp(e.hp / e.maxHp, 0, 1), h);
+    }
+    if (e.poisonT > 0) { ctx.fillStyle = '#9a7bff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('毒', e.x, e.y - e.size - 18); }
+  }
+  // friendly bullets
+  for (const b of G.bullets) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.kind === 'mortar' ? 6 : 3.5, 0, TAU);
+    ctx.fillStyle = b.color; ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y, (b.kind === 'mortar' ? 6 : 3.5) * 2.2, 0, TAU); ctx.fillStyle = rgba(b.color, 0.18); ctx.fill();
+  }
+  // enemy bullets
+  for (const b of G.ebullets) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fillStyle = b.color; ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 2.4, 0, TAU); ctx.fillStyle = rgba(b.color, 0.18); ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.4, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+  }
+  // player
+  const p = G.player;
+  if (p) {
+    ctx.save(); ctx.translate(p.x, p.y);
+    if (p.invuln > 0) { ctx.beginPath(); ctx.arc(0, 0, 24, 0, TAU); ctx.strokeStyle = 'rgba(141,243,255,0.6)'; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, 20, 0, TAU); ctx.strokeStyle = rgba(p.hitFlash > 0.3 ? '#ff5d73' : '#67f5ff', 0.55); ctx.lineWidth = 2; ctx.stroke();
+    ctx.rotate(p.face);
+    polyPath(0, 0, 14, 3, 0); ctx.fillStyle = rgba('#67f5ff', 0.25); ctx.fill(); ctx.strokeStyle = '#8df3ff'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.rotate(-p.face);
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.restore();
+  }
+  // fx
+  drawFx();
+  // floating texts
+  ctx.textAlign = 'center';
+  for (const t of G.texts) {
+    const a = 1 - t.t / t.dur;
+    ctx.globalAlpha = a; ctx.fillStyle = t.color; ctx.font = `bold ${t.size}px sans-serif`;
+    ctx.fillText(t.txt, t.x, t.y - t.t * 34);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawFx() {
+  for (const f of G.fx) {
+    const k = clamp(f.t / f.dur, 0, 1);
+    const a = 1 - k;
+    if (f.type === 'ring') {
+      const r = lerp(f.r0, f.r1, 1 - Math.pow(1 - k, 2));
+      ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU);
+      ctx.strokeStyle = rgba(f.color, a * 0.85); ctx.lineWidth = 2 + a * 2; ctx.stroke();
+    } else if (f.type === 'shockwave') {
+      const r = lerp(20, f.r, 1 - Math.pow(1 - k, 3));
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(f.x, f.y, r * (1 - i * 0.16), 0, TAU); ctx.strokeStyle = rgba(f.color, a * (0.6 - i * 0.15)); ctx.lineWidth = 3 - i; ctx.stroke(); }
+    } else if (f.type === 'burst') {
+      for (let i = 0; i < f.n; i++) {
+        const ang = (i / f.n) * TAU + (f.t * 0.8);
+        const rr = f.r * (1 - Math.pow(1 - k, 2));
+        ctx.beginPath(); ctx.arc(f.x + Math.cos(ang) * rr, f.y + Math.sin(ang) * rr, 2.2 * a + 0.6, 0, TAU);
+        ctx.fillStyle = rgba(f.color, a * 0.9); ctx.fill();
+      }
+    } else if (f.type === 'beam') {
+      ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2);
+      ctx.strokeStyle = rgba(f.color, a * 0.9); ctx.lineWidth = f.w * (0.4 + a * 0.6); ctx.lineCap = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.strokeStyle = `rgba(255,255,255,${a * 0.7})`; ctx.lineWidth = Math.max(1, f.w * 0.3); ctx.stroke();
+    } else if (f.type === 'hit') {
+      ctx.beginPath(); ctx.arc(f.x, f.y, 4 + k * 14, 0, TAU); ctx.strokeStyle = rgba(f.color, a); ctx.lineWidth = 2; ctx.stroke();
+    } else if (f.type === 'slash') {
+      const ang = Math.atan2(f.ty - f.y, f.tx - f.x);
+      ctx.beginPath(); ctx.arc(f.x, f.y, 40, ang - 0.7, ang + 0.7);
+      ctx.strokeStyle = rgba(f.color, a * 0.9); ctx.lineWidth = 3; ctx.stroke();
+    }
+  }
+}
+// ============ v7 systems: meta, run setup, shop, boons, companions, codex ============
+const LS_KEY = 'prism_echo_meta_v1';
+const memStore = {};
+function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; } }
+function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { memStore[k] = v; } }
+function defaultMeta() { return { shards: 0, levels: {}, doctrine: '', doctrineLevels: {}, techLevels: {}, achievements: {}, runs: 0, wins: 0, bestAct: 1, lastEarned: 0 }; }
+function loadMeta() {
+  try { const raw = lsGet(LS_KEY); if (raw) { const m = JSON.parse(raw); if (m && typeof m === 'object') { const d = defaultMeta(); for (const k of Object.keys(d)) if (m[k] === undefined) m[k] = d[k]; return m; } } } catch (e) {}
+  return defaultMeta();
+}
+let META = loadMeta();
+function saveMeta() { lsSet(LS_KEY, JSON.stringify(META)); }
+function refreshMetaLabel() { const el = $('metaShards'); if (el) el.textContent = '回响棱晶 ' + Math.floor(META.shards) + ' · 已进行 ' + META.runs + ' 局'; }
+
+// ---------- panel helpers ----------
+function openPanel(title, sub) {
+  $('panel').style.display = 'flex';
+  $('panelTitle').textContent = title; $('panelSub').textContent = sub || '';
+  $('panelBody').innerHTML = ''; $('panelFoot').innerHTML = '';
+  return $('panelBody');
+}
+function panelButton(label, fn, cls, disabled) {
+  const b = document.createElement('button'); b.className = 'btn small ' + (cls || ''); b.textContent = label; b.disabled = !!disabled; b.onclick = fn;
+  $('panelFoot').appendChild(b); return b;
+}
+function closePanel() { $('panel').style.display = 'none'; }
+function optCard(name, tag, desc, cost, onClick, opts) {
+  const d = document.createElement('div'); d.className = 'optCard' + (opts && opts.sel ? ' sel' : '') + (opts && opts.disabled ? ' disabled' : '');
+  d.innerHTML = `<div class="optName">${name}</div>` + (tag ? `<div class="optTag">${tag}</div>` : '') + (desc ? `<div class="optDesc">${String(desc).replace(/\n/g, '<br>')}</div>` : '') + (cost !== '' && cost != null ? `<div class="optCost">${cost}</div>` : '');
+  if (onClick && !(opts && opts.disabled)) d.onclick = onClick;
+  return d;
+}
+function weightedPick(weights) {
+  let total = 0; for (const k in weights) total += weights[k];
+  let r = Math.random() * total; for (const k in weights) { r -= weights[k]; if (r <= 0) return k; }
+  return Object.keys(weights)[0];
+}
+
+// ---------- traits ----------
+function rollQuality() {
+  const Q = DATA.traits.QUALITY; const w = {};
+  for (const k in Q) { let base = Q[k].weight; if (G.diff >= 1) { if (k === 'common') base *= 0.7; else base *= 1.6; } w[k] = base; }
+  return weightedPick(w);
+}
+function rollTraitOffer(pool) {
+  const keys = Object.keys(pool); const id = keys[(Math.random() * keys.length) | 0];
+  const qk = rollQuality(); const Q = DATA.traits.QUALITY[qk];
+  let mult = Q.mult; if (qk === 'revolt' || mult <= 0) mult = 1 + rnd(0.05, 1.0);
+  const mutated = Math.random() < (0.08 + 0.06 * G.diff);
+  return { id, mutated, quality: qk, mult };
+}
+function traitEntryDef(entry, negative) {
+  const db = negative ? DATA.traits.NEGATIVE : DATA.traits.POSITIVE;
+  return db[entry.id] || {};
+}
+function traitEntryDesc(entry, negative) {
+  const d = traitEntryDef(entry, negative);
+  return (entry.mutated ? (d.mutated_desc || d.desc) : d.desc) || '';
+}
+function traitPowerScale(diffValue) { return 1 + 0.22 * diffValue; }
+function negativeScale(d) { return d >= 4 ? 3.25 : (d <= 0 ? 0.6 : 1.0); }
+function applyTraits(m) {
+  let diffValue = 0;
+  for (const e of (G.negTraits || [])) { const d = traitEntryDef(e, true); diffValue += (d.difficulty || 0) + ((DATA.traits.QUALITY[e.quality] || {}).difficulty || 0) + (e.mutated ? 1 : 0); }
+  G.negDifficulty = diffValue;
+  const add = (src, mult) => { if (!src) return; for (const k in src) m[k] = (m[k] || 0) + src[k] * mult; };
+  for (const e of (G.posTraits || [])) { const d = traitEntryDef(e, false); add(e.mutated ? (d.mutated_mods || d.mods) : d.mods, e.mult * traitPowerScale(diffValue)); }
+  for (const e of (G.negTraits || [])) { const d = traitEntryDef(e, true); add(e.mutated ? (d.mutated_mods || d.mods) : d.mods, e.mult * negativeScale(G.diff)); }
+}
+
+// ---------- mods ----------
+function startingCurrency() { return 20 + (META.levels.start_currency || 0) * 20; }
+function startEnergy() { const L = META.levels || {}; const DL = META.doctrineLevels || {}; return 4 + (L.energy || 0) * 0.5 + (META.doctrine ? (DL[META.doctrine] || 0) * 0.25 : 0); }
+function addCurrency(n) { G.currency += Math.max(0, Math.round(n * (1 + G.mods.currency))); }
+function recomputeMods() {
+  const m = G.mods; for (const k in MOD_DEFAULTS) m[k] = MOD_DEFAULTS[k];
+  const add = (src, mult) => { if (!src) return; for (const k in src) m[k] = (m[k] || 0) + src[k] * (mult == null ? 1 : mult); };
+  for (const id in (G.boons || {})) { const b = DATA.boons[id]; if (b) add(b.mods, G.boons[id]); }
+  if (G.sculpture) { const sc = DATA.sculptures[G.sculpture]; if (sc) add(sc.mods); }
+  for (const k in (G.runUpgrades || {})) m[k] = (m[k] || 0) + G.runUpgrades[k];
+  const cnt = {}; for (const id of (G.items || [])) cnt[id] = (cnt[id] || 0) + 1;
+  for (const id in cnt) { const it = DATA.items.ITEMS[id]; if (it) add(it.mods, cnt[id] * (1 + (G.itemForge[id] || 0) * 0.35)); }
+  for (const id of (G.chips || [])) { const c = DATA.chips[id]; if (c) add(c.mods); }
+  const L = META.levels || {}, T = META.techLevels || {}, DL = META.doctrineLevels || {}, D = META.doctrine;
+  m.tower_damage += (L.tower_damage || 0) * 0.03 + (D === 'artillery' ? (DL.artillery || 0) * 0.06 : 0);
+  m.unit_damage += (L.unit_damage || 0) * 0.03 + (D === 'legion' ? (DL.legion || 0) * 0.07 : 0);
+  m.tower_hp += (L.tower_hp || 0) * 0.04 + (D === 'bulwark' ? (DL.bulwark || 0) * 0.06 : 0);
+  m.tower_rate += (D === 'artillery' ? (DL.artillery || 0) * 0.03 : 0);
+  m.energy_regen += (D === 'arcana' ? (DL.arcana || 0) * 0.08 : 0);
+  m.element_bonus += (D === 'arcana' ? (DL.arcana || 0) * 0.04 : 0);
+  m.core_max += (L.core || 0) * 8 + (D === 'bulwark' ? (DL.bulwark || 0) * 10 : 0);
+  m.player_hp += (T.vitality || 0) * 12;
+  m.energy_slot += (L.energy_slot || 0) + (T.reactor || 0);
+  m.chip_slot += (L.chip_slot || 0) + (T.socket || 0);
+  m.forge_discount += (L.forge_discount || 0) * 0.06 + (T.forge || 0) * 0.05;
+  m.start_currency += (L.start_currency || 0) * 20;
+  m.player_damage += (T.ballistics || 0) * 0.06; m.player_rate += (T.ballistics || 0) * 0.02;
+  m.player_speed += (T.mobility || 0) * 0.045;
+  m.pickup_radius += (T.fortune || 0) * 18; m.xp_gain += (T.fortune || 0) * 0.04;
+  if (D === 'legion') m.unit_cap += (DL.legion || 0);
+  applyTraits(m);
+  m.currency = Math.max(-0.9, m.currency); m.xp_gain = Math.max(-0.9, m.xp_gain);
+  m.kill_energy = Math.max(0, m.kill_energy || 0); m.pickup_radius = Math.max(-110, m.pickup_radius);
+  recomputeMax();
+}
+
+// ---------- companions ----------
+function companionLevelMult() { const c = G.companion; return 1 + 0.35 * ((c ? c.level : 1) - 1); }
+function companionSchoolData() { const c = G.companion; if (!c || !c.school) return null; return (DATA.schools.companions || {})[c.school] || null; }
+function applyCompanionTower(t) {
+  const c = G.companion; if (!c) return;
+  const base = DATA.towers[t.type] || t.def; if (!base) return;
+  const lv = c.level, st = c.stats || {}, mult = companionLevelMult();
+  t.maxHp = base.hp * (1 + 0.20 * (lv - 1) + (st.hp || 0));
+  t.damage = base.damage * (1 + (mult - 1) + (st.damage || 0));
+  t.interval = Math.max(0.12, base.interval / (1 + 0.10 * (lv - 1) + (st.rate || 0)));
+  t.range = (base.range || 200);
+  const mech = c.mech || {}; const tier = (k) => mech[k] || 0;
+  if (tier('beam')) { t.kind = 'beam'; t.beamWidth = 34 + 8 * tier('beam'); }
+  if (tier('slow')) { t.kind = 'aura'; t.slow = 0.30 + 0.08 * tier('slow'); }
+  if (tier('pierce')) t.range = base.range * (1.25 + 0.15 * tier('pierce'));
+  if (tier('splash')) { t.aoe = 55 * (1 + 0.5 * tier('splash')); if (t.kind === 'bolt') t.kind = 'mortar'; }
+  t.companionMultishot = 1 + tier('flak');
+  t.isCompanion = true;
+}
+function deployCompanion() {
+  const c = G.companion; const sd = companionSchoolData(); if (!c || !sd) return;
+  if (sd.kind === 'tower') {
+    const want = 1 + (c.mech.twin || 0);
+    let have = G.towers.filter(t => t.isCompanion).length;
+    for (let i = have; i < want; i++) {
+      const ang = TAU * i / Math.max(1, want) + 0.6;
+      const x = CENTER.x + Math.cos(ang) * 74, y = CENTER.y + Math.sin(ang) * 74;
+      const t = towerCreate(sd.tower, x, y); if (!t) break;
+      t.isCompanion = true; towerRecompute(t); t.hp = t.maxHp; G.towers.push(t);
+      addFx({ type: 'ring', x, y, color: t.color, r0: 6, r1: 64, t: 0, dur: 0.5 });
+    }
+  } else if (sd.kind === 'legion') {
+    const want = 1 + (c.mech.extra_unit ? 1 : 0) + Math.max(0, G.act - 1);
+    let have = G.allies.filter(a => a.isCompanion).length;
+    for (let i = have; i < want; i++) {
+      const ang = TAU * i / Math.max(1, want) + 1.1;
+      if (spawnAlly(sd.unit, CENTER.x + Math.cos(ang) * 60, CENTER.y + Math.sin(ang) * 60)) { const a = G.allies[G.allies.length - 1]; a.isCompanion = true; } else break;
+    }
+  }
+}
+function onWaveStart() {
+  const c = G.companion; if (!c || !c.school) return;
+  c.timer = 0;
+  deployCompanion();
+}
+function companionTick(dt) {
+  const c = G.companion; if (!c || !c.school) return;
+  const sd = companionSchoolData(); if (!sd || sd.kind !== 'spell') return;
+  const st = c.stats || {};
+  const interval = Math.max(1.2, (sd.interval || 7) / (1 + (st.speed || 0) + 0.08 * (c.level - 1)));
+  c.timer += dt; if (c.timer < interval) return;
+  c.timer = 0;
+  let target = null, bd = 1000;
+  for (const e of G.enemies) { if (e.dead) continue; const d = Math.hypot(e.x - CENTER.x, e.y - CENTER.y); if (d < bd) { bd = d; target = e; } }
+  if (!target) return;
+  const radius = (sd.radius || 140) + (st.radius || 0) + 6 * (c.level - 1);
+  const dmg = (sd.damage || 24) * companionLevelMult() * (1 + (st.damage || 0)) * (1 + 0.22 * (G.act - 1));
+  damageArea(target.x, target.y, radius, dmg, 'prism', 'companion');
+  addFx({ type: 'ring', x: target.x, y: target.y, color: c.appearance || '#b28dff', r0: 10, r1: radius, t: 0, dur: 0.5 });
+  addFx({ type: 'burst', x: target.x, y: target.y, color: c.appearance || '#b28dff', n: 14, r: radius, t: 0, dur: 0.4 });
+}
+function isMilestoneNow() { const c = G.companion; if (!c || !c.school) return false; return G.level >= 5 && G.level % 5 === 0 && G.level !== c.lastMilestoneLevel && c.milestones < 24; }
+function drawCompanionOffers(count) {
+  const c = G.companion; const out = [];
+  const routes = (DATA.schools.routes || {})[c.school] || [];
+  const stats = (DATA.schools.upgrades || {})[c.school] || [];
+  const Q = DATA.traits.QUALITY; const QK = Object.keys(Q);
+  const evoPool = () => {
+    if (c.route) {
+      const rt = routes.find(r => r.id === c.route); if (!rt) return [];
+      const next = rt.stages[c.tier + 1]; if (!next) return [];
+      return next.map((opt, idx) => ({ route: rt, tier: c.tier + 1, branch: idx, opt }));
+    }
+    const arr = []; for (const rt of routes) { const st0 = rt.stages[0]; if (!st0) continue; st0.forEach((opt, idx) => arr.push({ route: rt, tier: 0, branch: idx, opt })); }
+    return arr;
+  };
+  const used = {}; let guard = 0;
+  while (out.length < count && guard++ < 200) {
+    const evo = Math.random() < (DATA.schools.evoChance || 0.2) ? evoPool() : [];
+    if (evo.length) {
+      const p = evo[(Math.random() * evo.length) | 0]; const key = 'e_' + p.route.id + '_' + p.tier + '_' + p.branch; if (used[key]) continue; used[key] = true;
+      const o = { kind: 'mech', route: p.route.id, tier: p.tier, branch: p.branch, mech: p.route.mech, name: p.opt.name, desc: p.opt.desc, appearance: p.opt.appearance, appearance_label: p.opt.appearance_label, route_name: p.route.name, mods: p.opt.mods || {}, complete: p.tier >= p.route.stages.length - 1, quality: 'mutated', quality_name: '质变', mult: 1, mutated: true };
+      out.push(o);
+    } else {
+      const list = stats.filter(s => !used['s_' + s.id]); if (!list.length) continue;
+      const s = list[(Math.random() * list.length) | 0]; used['s_' + s.id] = true;
+      const qk = QK[(Math.random() * QK.length) | 0]; const q = Q[qk]; let mult = q.mult; if (qk === 'revolt' || mult <= 0) mult = 1 + rnd(0.05, 1.0);
+      out.push({ kind: 'stat', id: s.id, name: s.name, desc: s.desc, mods: s.mods || {}, quality: qk, quality_name: q.name, mult, mutated: false });
+    }
+  }
+  return out;
+}
+function applyCompanionOffer(o) {
+  const c = G.companion; if (!c) return;
+  if (o.kind === 'mech') {
+    c.mech[o.mech] = (c.mech[o.mech] || 0) + 1; c.route = o.route; c.tier = o.tier; c.branch = o.branch; c.complete = !!o.complete;
+    c.appearance = o.appearance || ''; c.appearanceLabel = o.appearance_label || '';
+    for (const k in (o.mods || {})) c.stats[k] = (c.stats[k] || 0) + o.mods[k];
+  } else {
+    for (const k in (o.mods || {})) c.stats[k] = (c.stats[k] || 0) + o.mods[k] * (o.mult || 1);
+  }
+  c.level++; c.milestones++; c.lastMilestoneLevel = G.level;
+  for (const t of G.towers) if (t.isCompanion) towerRecompute(t);
+}
+function openCompanionMilestone() {
+  G.screen = 'milestone';
+  const offers = drawCompanionOffers(5);
+  const body = openPanel('伴生词条 · 三选一（实际五选一）', '选择一项强化你的流派伴生');
+  const grid = document.createElement('div'); grid.className = 'optGrid';
+  for (const o of offers) {
+    const tag = (o.kind === 'mech' ? '质变 · ' + o.route_name + ' · 阶段 ' + (o.tier + 1) : '数值 · ' + o.quality_name) + (o.mutated ? '' : '');
+    const card = optCard(o.name, tag, o.desc, '', () => { applyCompanionOffer(o); closePanel(); G.screen = 'play'; if (G.xp >= G.xpNext) openLevelup(); });
+    grid.appendChild(card);
+  }
+  body.appendChild(grid);
+  panelButton('跳过', () => { G.companion.milestones++; G.companion.lastMilestoneLevel = G.level; closePanel(); G.screen = 'play'; if (G.xp >= G.xpNext) openLevelup(); });
+}
+
+// ---------- run setup ----------
+function applyRunStart() {
+  const p = G.pendingSetup || {};
+  G.boons = G.boons || {}; for (const k in G.boons) delete G.boons[k];
+  G.sculpture = p.sculpture || '';
+  G.items = []; G.chips = []; G.itemForge = {};
+  G.posTraits = (p.posTraits || []).slice(); G.negTraits = (p.negTraits || []).slice();
+  G.companion = { school: p.school || '', level: 1, milestones: 0, lastMilestoneLevel: 1, route: null, tier: 0, branch: null, complete: false, appearance: '', appearanceLabel: '', mech: {}, stats: { damage: 0, rate: 0, hp: 0, speed: 0, radius: 0 }, timer: 0 };
+  G.shop = null; G.bossKills = 0; G.createdTowers = 0;
+  if (p.deck && p.deck.length) G.deck = p.deck.slice(); else G.deck = DATA.starter_deck.slice();
+}
+function openRunSetup(mode, diff) {
+  G.mode = mode; G.diff = diff;
+  const diffIdx = clamp(diff, 0, 4);
+  const posSlots = diffIdx >= 4 ? 0 : (diffIdx === 0 ? 4 : 3);
+  const negSlots = [1, 2, 2, 3, 4][diffIdx];
+  const posOffers = []; const negOffers = [];
+  { const keys = Object.keys(DATA.traits.POSITIVE); const n = Math.min(5, keys.length); while (posOffers.length < n) { const o = rollTraitOffer(DATA.traits.POSITIVE); if (!posOffers.some(x => x.id === o.id && x.quality === o.quality)) posOffers.push(o); } }
+  { const keys = Object.keys(DATA.traits.NEGATIVE); const n = Math.min(4, keys.length); while (negOffers.length < n) { const o = rollTraitOffer(DATA.traits.NEGATIVE); if (!negOffers.some(x => x.id === o.id && x.quality === o.quality)) negOffers.push(o); } }
+  const setup = { posOffers, negOffers, posSlots, negSlots, pos: [], neg: [], school: '', deck: [], sculpture: '' };
+  G.setup = setup;
+  renderTraitStep();
+}
+function renderTraitStep() {
+  const s = G.setup; G.screen = 'setup';
+  const body = openPanel('开局词条', '选择正面词条 ' + s.pos.length + '/' + s.posSlots + '（可不选）与负面词条 ' + s.neg.length + '/' + s.negSlots);
+  const grid = document.createElement('div'); grid.className = 'optGrid';
+  for (const o of s.posOffers) {
+    const d = traitEntryDef(o, false); const q = DATA.traits.QUALITY[o.quality] || {};
+    const sel = s.pos.includes(o);
+    const tag = (q.name || '') + (o.mutated ? ' · 质变' : '') + ' · 正面';
+    const card = optCard(d.name || o.id, tag, traitEntryDesc(o, false), '', () => {
+      if (s.pos.includes(o)) s.pos.splice(s.pos.indexOf(o), 1); else if (s.pos.length < s.posSlots) s.pos.push(o);
+      renderTraitStep();
+    }, { sel });
+    grid.appendChild(card);
+  }
+  for (const o of s.negOffers) {
+    const d = traitEntryDef(o, true); const q = DATA.traits.QUALITY[o.quality] || {};
+    const sel = s.neg.includes(o);
+    const tag = (q.name || '') + (o.mutated ? ' · 质变' : '') + ' · 负面（' + d.difficulty + '）';
+    const card = optCard(d.name || o.id, tag, traitEntryDesc(o, true), '', () => {
+      if (s.neg.includes(o)) s.neg.splice(s.neg.indexOf(o), 1); else if (s.neg.length < s.negSlots) s.neg.push(o);
+      renderTraitStep();
+    }, { sel });
+    grid.appendChild(card);
+  }
+  body.appendChild(grid);
+  panelButton('下一步：选择流派', () => { if (s.neg.length !== s.negSlots) { toast('请选择 ' + s.negSlots + ' 个负面词条', '#ffd166'); return; } renderSchoolStep(); });
+  panelButton('取消', () => { closePanel(); showSelect(); }, '');
+}
+function renderSchoolStep() {
+  const s = G.setup; G.screen = 'setup';
+  const body = openPanel('选择流派', '流派决定伴生单位与会成长的路线');
+  const grid = document.createElement('div'); grid.className = 'optGrid';
+  const schools = DATA.schools.schools || {};
+  for (const id in schools) {
+    const sc = schools[id]; const comp = (DATA.schools.companions || {})[id] || {};
+    const card = optCard(sc.name, sc.target || id, (sc.desc || '') + '\n' + (comp.desc || ''), '', () => { s.school = id; s.deck = []; renderDeckStep(); }, { sel: s.school === id });
+    grid.appendChild(card);
+  }
+  body.appendChild(grid);
+  panelButton('上一步', () => renderTraitStep());
+}
+function renderDeckStep() {
+  const s = G.setup; G.screen = 'setup';
+  const pool = ((DATA.schools.decks || {})[s.school] || []).filter(id => DATA.cards[id]);
+  const body = openPanel('选择开局卡牌', '从流派卡组中选 3 张加入你的起始卡组（已选 ' + s.deck.length + '/3）');
+  const grid = document.createElement('div'); grid.className = 'optGrid';
+  for (const id of pool) {
+    const c = DATA.cards[id]; const sel = s.deck.includes(id);
+    const card = optCard(c.name, (c.line || '') + ' · ' + c.cost + ' 费', c.desc, '', () => {
+      if (s.deck.includes(id)) s.deck.splice(s.deck.indexOf(id), 1); else if (s.deck.length < 3) s.deck.push(id); else { toast('最多选 3 张', '#ffd166'); return; }
+      renderDeckStep();
+    }, { sel });
+    grid.appendChild(card);
+  }
+  body.appendChild(grid);
+  panelButton('上一步', () => renderSchoolStep());
+  panelButton('下一步：选择雕像', () => { if (s.deck.length !== 3) { toast('请选择 3 张开局卡', '#ffd166'); return; } renderSculptureStep(); });
+}
+function renderSculptureStep() {
+  const s = G.setup; G.screen = 'setup';
+  const body = openPanel('选择增幅雕像', '开局携带 1 件，整局生效');
+  const grid = document.createElement('div'); grid.className = 'optGrid';
+  const sc = DATA.sculptures || {};
+  for (const id in sc) {
+    const it = sc[id];
+    const card = optCard(it.name, it.target || '', it.desc, '', () => { s.sculpture = id; renderSculptureStep(); }, { sel: s.sculpture === id });
+    grid.appendChild(card);
+  }
+  body.appendChild(grid);
+  panelButton('上一步', () => renderDeckStep());
+  panelButton('开始回响', () => {
+    G.pendingSetup = { posTraits: s.pos, negTraits: s.neg, school: s.school, deck: DATA.starter_deck.concat(s.deck), sculpture: s.sculpture };
+    closePanel();
+    startRun(G.mode, G.diff);
+  }, 'gold');
+}
+
+// ---------- shop ----------
+function itemRarityTable() { return DATA.items.RARITY || {}; }
+function rollShopOffers() {
+  const R = itemRarityTable(); const items = DATA.items.ITEMS || {};
+  const weights = {}; for (const k in R) weights[k] = R[k].weight + (k === 'uncommon' ? G.act * 8 : k === 'rare' ? G.act * 9 : k === 'legendary' ? G.act * 3 : 0);
+  const offers = [];
+  for (let i = 0; i < 4; i++) {
+    const r = weightedPick(weights); const pool = Object.keys(items).filter(id => items[id].rarity === r && !offers.some(o => o.id === id));
+    const id = pool.length ? pool[(Math.random() * pool.length) | 0] : Object.keys(items)[(Math.random() * Object.keys(items).length) | 0];
+    const it = items[id]; if (!it) continue;
+    const price = Math.round((R[it.rarity] ? R[it.rarity].base_price : 20) + G.act * 3 + G.wave * 2);
+    offers.push({ kind: 'item', id, name: it.name, desc: it.desc, mods: it.mods || {}, rarity: it.rarity, rarityLabel: R[it.rarity] ? R[it.rarity].label : '', color: R[it.rarity] ? R[it.rarity].color : '#8fa4c0', shape: it.shape || 'square', price, sold: false, locked: false });
+  }
+  if (Math.random() < 0.65) {
+    const chips = Object.keys(DATA.chips || {}); if (chips.length) {
+      const cid = chips[(Math.random() * chips.length) | 0]; const ch = DATA.chips[cid];
+      offers[offers.length - 1] = { kind: 'chip', id: cid, name: ch.name, desc: ch.desc, mods: ch.mods || {}, rarity: 'chip', rarityLabel: '芯片', color: ch.color || '#8a7bff', shape: ch.shape || 'star', price: (ch.price || 30) + G.act * 2 + G.wave, sold: false, locked: false };
+    }
+  }
+  return offers;
+}
+function itemSlotCap() { return 12 + ((META.levels || {}).item_slot || 0); }
+function chipSlotCap() { return 3 + ((META.levels || {}).chip_slot || 0) + ((META.techLevels || {}).socket || 0); }
+function openShop() {
+  G.screen = 'shop';
+  G.shop = { offers: rollShopOffers(), rerolls: 0 };
+  renderShop();
+}
+function shopBuy(offer) {
+  if (offer.sold) return;
+  if (G.currency < offer.price) { toast('棱晶不足', '#ff5d73'); return; }
+  if (offer.kind === 'item' && G.items.length >= itemSlotCap()) { toast('道具栏已满', '#ffd166'); return; }
+  if (offer.kind === 'chip' && G.chips.length >= chipSlotCap()) { toast('芯片槽已满', '#ffd166'); return; }
+  G.currency -= offer.price; offer.sold = true;
+  if (offer.kind === 'item') G.items.push(offer.id); else G.chips.push(offer.id);
+  recomputeMods();
+  toast('购入 ' + offer.name, '#6cffa8');
+  renderShop();
+}
+function shopReroll() {
+  const fee = 18 + G.shop.rerolls * 10; if (G.currency < fee) { toast('棱晶不足', '#ff5d73'); return; }
+  G.currency -= fee; G.shop.rerolls++;
+  const fresh = rollShopOffers();
+  G.shop.offers = G.shop.offers.map((o, i) => (o.locked && !o.sold) ? o : fresh[i]);
+  renderShop();
+}
+function forgeCost(id) {
+  const it = (DATA.items.ITEMS || {})[id]; const R = itemRarityTable(); const base = it && R[it.rarity] ? R[it.rarity].base_price : 20;
+  const lvl = G.itemForge[id] || 0;
+  const disc = G.mods.forge_discount || 0;
+  return Math.max(8, Math.round((base * 1.5 + lvl * 24) * (1 - disc)));
+}
+function shopForge(id) {
+  const count = G.items.filter(x => x === id).length;
+  const lvl = G.itemForge[id] || 0;
+  if (count < 2) { toast('需要 2 件同名道具', '#ffd166'); return; }
+  if (lvl >= 5) { toast('已达最高锻造等级', '#ffd166'); return; }
+  const cost = forgeCost(id);
+  if (G.currency < cost) { toast('棱晶不足', '#ff5d73'); return; }
+  G.currency -= cost; G.itemForge[id] = lvl + 1;
+  let removed = 0; G.items = G.items.filter(x => { if (x === id && removed < 2) { removed++; return false; } return true; });
+  recomputeMods(); toast('锻造成功 · Lv.' + (lvl + 1), '#ffd166'); renderShop();
+}
+function renderShop() {
+  G.screen = 'shop'; const sh = G.shop; if (!sh) return;
+  const body = openPanel('棱镜商店', '棱晶 ' + G.currency + ' · 道具 ' + G.items.length + '/' + itemSlotCap() + ' · 芯片 ' + G.chips.length + '/' + chipSlotCap());
+  const grid = document.createElement('div'); grid.className = 'shopRow';
+  sh.offers.forEach((o, idx) => {
+    const tag = (o.rarityLabel || '') + (o.kind === 'chip' ? ' · 芯片' : '') + (o.locked ? ' · 已锁定' : '');
+    const card = optCard(o.name, tag, o.desc, o.sold ? '已售出' : (o.price + ' 棱晶'), () => shopBuy(o), { disabled: o.sold });
+    card.style.borderColor = o.color || '#8fa4c0';
+    grid.appendChild(card);
+  });
+  body.appendChild(grid);
+  const forgeIds = {}; for (const id of G.items) forgeIds[id] = (forgeIds[id] || 0) + 1;
+  const owned = document.createElement('div'); owned.className = 'ownedLine';
+  owned.innerHTML = '持有道具：' + (Object.keys(forgeIds).length ? Object.keys(forgeIds).map(id => { const it = DATA.items.ITEMS[id]; const lv = G.itemForge[id] || 0; return `<span class="chip">${it ? it.name : id}${lv ? ' · 锻造 Lv.' + lv : ''} ×${forgeIds[id]}</span>`; }).join('') : '无') + '<br>持有芯片：' + (G.chips.length ? G.chips.map(id => `<span class="chip">${DATA.chips[id] ? DATA.chips[id].name : id}</span>`).join('') : '无');
+  body.appendChild(owned);
+  const forgeRow = document.createElement('div'); forgeRow.className = 'optGrid'; forgeRow.style.marginTop = '12px';
+  for (const id in forgeIds) {
+    if (forgeIds[id] < 2) continue;
+    const it = DATA.items.ITEMS[id]; const lv = G.itemForge[id] || 0;
+    forgeRow.appendChild(optCard('锻造 · ' + (it ? it.name : id), (lv >= 5 ? '已满级' : 'Lv.' + lv + ' → Lv.' + (lv + 1)), '消耗 2 件同名道具，效果 +35%', forgeCost(id) + ' 棱晶', () => shopForge(id), { disabled: lv >= 5 }));
+  }
+  body.appendChild(forgeRow);
+  panelButton('重掷（' + (18 + sh.rerolls * 10) + ' 棱晶）', () => shopReroll());
+  panelButton('离开商店', () => { closePanel(); G.screen = 'play'; openReward(); }, 'gold');
+  const lockRow = document.createElement('div'); lockRow.style.marginTop = '12px'; lockRow.style.display = 'flex'; lockRow.style.gap = '8px';
+  sh.offers.forEach((o, idx) => {
+    const b = document.createElement('button'); b.className = 'btn small'; b.textContent = (o.locked ? '解锁 ' : '锁定 ') + (idx + 1); b.disabled = o.sold;
+    b.onclick = () => { o.locked = !o.locked; renderShop(); };
+    lockRow.appendChild(b);
+  });
+  body.appendChild(lockRow);
+}
+
+// ---------- boons ----------
+function shouldOfferBoon(waveIdx) { return waveIdx === 1 || waveIdx === 3 || waveIdx === 5; }
+function boonPool() {
+  const out = []; for (const id in (DATA.boons || {})) { const b = DATA.boons[id]; if ((G.boons[id] || 0) < (b.max || 1)) out.push(id); } return out;
+}
+function grantRandomBoon() {
+  const pool = boonPool(); if (!pool.length) return;
+  const id = pool[(Math.random() * pool.length) | 0]; addBoon(id);
+}
+function addBoon(id, quiet) {
+  const b = DATA.boons[id]; if (!b) return false;
+  const cur = G.boons[id] || 0; if (cur >= (b.max || 1)) return false;
+  G.boons[id] = cur + 1; recomputeMods();
+  if (!quiet) toast('获得遗物 · ' + b.name, b.color || '#ffd166', 2.0);
+  return true;
+}
+function openBoonChoice(nextWave) {
+  G.screen = 'boon';
+  const pool = boonPool(); const picks = [];
+  while (picks.length < 3 && pool.length > picks.length) { const id = pool[(Math.random() * pool.length) | 0]; if (!picks.includes(id)) picks.push(id); }
+  const body = openPanel('远古遗物 · 三选一', '清场奖励：选择一件遗物（可叠加至上限）');
+  const grid = document.createElement('div'); grid.className = 'optGrid';
+  const go = (id) => { addBoon(id, true); closePanel(); G.screen = 'play'; startWave(nextWave); };
+  for (const id of picks) {
+    const b = DATA.boons[id];
+    const card = optCard(b.name, (b.target || '全局') + ' · ' + (G.boons[id] || 0) + '/' + (b.max || 1), b.desc, '', () => go(id));
+    card.style.borderColor = b.color || '#8df3ff';
+    grid.appendChild(card);
+  }
+  body.appendChild(grid);
+  panelButton('跳过', () => { closePanel(); G.screen = 'play'; startWave(nextWave); });
+}
+
+// ---------- meta progression ----------
+function metaCost(def, level) { return (def.base_cost || 0) + level * (def.step || 0); }
+function buyMeta(kind, id) {
+  const table = kind === 'upgrade' ? (DATA.meta.upgrades || {}) : kind === 'tech' ? (DATA.meta.tech || {}) : (DATA.meta.doctrines || {});
+  const def = table[id]; if (!def) return;
+  const store = kind === 'upgrade' ? META.levels : kind === 'tech' ? META.techLevels : META.doctrineLevels;
+  const lvl = store[id] || 0; const max = def.max || 1;
+  if (lvl >= max) { toast('已达上限', '#ffd166'); return; }
+  const cost = metaCost(def, lvl);
+  if (META.shards < cost) { toast('回响棱晶不足', '#ff5d73'); return; }
+  META.shards -= cost; store[id] = lvl + 1;
+  if (kind === 'doctrine') META.doctrine = id;
+  saveMeta(); renderMeta();
+}
+function renderMeta() {
+  refreshMetaLabel();
+  const body = openPanel('棱镜档案 · 局外成长', '回响棱晶 ' + Math.floor(META.shards) + ' · 每局结算获得，可在下一局强化');
+  const section = (title, kind, table) => {
+    const h = document.createElement('div'); h.className = 'optTag'; h.style.margin = '14px 0 6px'; h.textContent = title; body.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'optGrid';
+    for (const id in table) {
+      const def = table[id];
+      const store = kind === 'upgrade' ? META.levels : kind === 'tech' ? META.techLevels : META.doctrineLevels;
+      const lvl = store[id] || 0; const max = def.max || 1;
+      const active = kind === 'doctrine' && META.doctrine === id;
+      const cost = metaCost(def, lvl);
+      const card = optCard(def.name, (active ? '当前教义 · ' : '') + '等级 ' + lvl + '/' + max, def.desc, lvl >= max ? '已满级' : cost + ' 棱晶', () => buyMeta(kind, id), { disabled: lvl >= max || META.shards < cost, sel: active });
+      card.style.borderColor = def.color || '#8df3ff';
+      grid.appendChild(card);
+    }
+    body.appendChild(grid);
+  };
+  section('基础强化', 'upgrade', DATA.meta.upgrades || {});
+  section('科技协议', 'tech', DATA.meta.tech || {});
+  section('教义（单选）', 'doctrine', DATA.meta.doctrines || {});
+  const ach = document.createElement('div'); ach.className = 'ownedLine';
+  const A = DATA.meta.achievements || {};
+  ach.innerHTML = '成就 ' + Object.keys(META.achievements || {}).filter(k => META.achievements[k]).length + '/' + Object.keys(A).length + '：' + Object.keys(A).map(k => `<span class="chip" style="border-color:${(META.achievements[k] ? (A[k].color || '#ffd166') : 'rgba(120,160,200,0.25)')};opacity:${META.achievements[k] ? 1 : 0.5}">${A[k].name}</span>`).join('');
+  body.appendChild(ach);
+  panelButton('关闭', () => { closePanel(); G.screen = 'title'; });
+}
+function unlockAchievement(id) { if (!META.achievements) META.achievements = {}; if (META.achievements[id]) return; if (!(DATA.meta.achievements || {})[id]) return; META.achievements[id] = true; toast('成就解锁 · ' + DATA.meta.achievements[id].name, '#ffd166', 2.4); }
+function settleRun(victoryFlag) {
+  const earned = 18 + G.act * 16 + Math.round(G.kills * 0.35) + G.diff * 14 + (victoryFlag ? 35 : 0);
+  META.shards += earned; META.runs++; META.wins = (META.wins || 0) + (victoryFlag ? 1 : 0); META.bestAct = Math.max(META.bestAct || 1, G.act); META.lastEarned = earned;
+  if (G.kills >= 1) unlockAchievement('first_blood');
+  if (G.kills >= 100) unlockAchievement('kills_100');
+  if (G.kills >= 500) unlockAchievement('kills_500');
+  if (G.wave >= 4) unlockAchievement('wave_5');
+  if ((G.bossKills || 0) >= 1) unlockAchievement('boss_1');
+  if (G.level >= 10) unlockAchievement('level_10');
+  if (G.wave >= 2 && G.dmgTaken <= 0) unlockAchievement('untouched_3');
+  if (G.time >= 600) unlockAchievement('survivor_600');
+  if (victoryFlag) unlockAchievement('win');
+  if (victoryFlag && G.diff === 4) { unlockAchievement('boss_rush'); if (G.dmgTaken <= 0) unlockAchievement('no_hit_rush'); }
+  saveMeta(); refreshMetaLabel();
+  return ' · 获得回响棱晶 +' + earned;
+}
+
+// ---------- codex ----------
+const CODEX_TABS = [
+  ['卡牌', () => DATA.cards, (c) => ({ name: c.name, tag: (c.line || '') + ' · ' + c.cost + '费 · ' + (c.rarity || ''), desc: c.desc || '' })],
+  ['棱塔', () => DATA.towers, (c) => ({ name: c.name, tag: (c.kind || '') + ' · ' + (c.element || ''), desc: (c.desc || '') + ' 伤害 ' + c.damage + ' · 射程 ' + c.range + ' · 间隔 ' + c.interval })],
+  ['棱卫', () => DATA.units, (c) => ({ name: c.name, tag: (c.element || '') + (c.ranged ? ' · 远程' : ' · 近战'), desc: (c.desc || '') + ' 生命 ' + c.hp + ' · 伤害 ' + c.damage })],
+  ['熵体', () => DATA.enemies, (c) => ({ name: c.name, tag: (c.element || '') + ' · ' + (c.shape || ''), desc: (c.desc || '') + ' 生命 ' + c.hp + ' · 伤害 ' + c.damage + ' · 移速 ' + c.speed })],
+  ['遗物', () => DATA.boons, (c) => ({ name: c.name, tag: (c.target || '全局') + ' · 上限 ' + (c.max || 1), desc: c.desc || '' })],
+  ['道具', () => DATA.items.ITEMS, (c) => ({ name: c.name, tag: (DATA.items.RARITY[c.rarity] || {}).label || c.rarity || '', desc: c.desc || '' })],
+  ['芯片', () => DATA.chips, (c) => ({ name: c.name, tag: '芯片', desc: c.desc || '' })],
+  ['词条', () => Object.assign({}, ...Object.keys(DATA.traits.POSITIVE).map(k => ({ ['正·' + DATA.traits.POSITIVE[k].name]: Object.assign({ __tag: '正面', __desc: DATA.traits.POSITIVE[k].desc }, DATA.traits.POSITIVE[k]) })), ...Object.keys(DATA.traits.NEGATIVE).map(k => ({ ['负·' + DATA.traits.NEGATIVE[k].name]: Object.assign({ __tag: '负面', __desc: DATA.traits.NEGATIVE[k].desc }, DATA.traits.NEGATIVE[k]) }))), (c) => ({ name: c.name, tag: c.__tag || '', desc: c.__desc || c.desc || '' })],
+];
+let codexTab = 0;
+function renderCodex() {
+  const body = openPanel('进化图鉴', '收录本作全部卡牌、棱塔、棱卫、熵体、遗物与词条');
+  const tabs = document.createElement('div'); tabs.className = 'optGrid'; tabs.style.marginBottom = '12px';
+  CODEX_TABS.forEach((t, i) => { const b = document.createElement('button'); b.className = 'btn small' + (i === codexTab ? ' purple' : ''); b.textContent = t[0]; b.onclick = () => { codexTab = i; renderCodex(); }; tabs.appendChild(b); });
+  body.appendChild(tabs);
+  const tab = CODEX_TABS[codexTab]; const table = tab[1]() || {}; const fmt = tab[2];
+  const grid = document.createElement('div'); grid.className = 'optGrid';
+  for (const id in table) { const e = table[id]; if (!e) continue; const info = fmt(e, id); const c = optCard(info.name || id, info.tag || '', info.desc || '', ''); grid.appendChild(c); }
+  body.appendChild(grid);
+  panelButton('关闭', () => { closePanel(); G.screen = 'title'; });
+}
+
+// ---------- wiring ----------
+function initV7UI() {
+  refreshMetaLabel();
+  const metaBtn = $('metaBtn'); if (metaBtn) metaBtn.onclick = () => { renderMeta(); };
+  const codexBtn = $('codexBtn'); if (codexBtn) codexBtn.onclick = () => { G.screen = 'codex'; renderCodex(); };
+  const confirm = $('confirmModeBtn'); if (confirm) confirm.onclick = () => openRunSetup(G.mode, G.diff);
+}
+
+// ============ DOM HUD & overlays ============
+const SHAPE_ICON = { triangle: 'triangle', square: 'square', diamond: 'diamond', hex: 'hex', star: 'star', ring: 'ring', circle: 'circle' };
+function shapeSvg(shape, color) {
+  const c = color || '#8df3ff';
+  if (shape === 'star') return `<svg viewBox="0 0 40 40"><polygon points="20,4 24.7,15 36.6,15.6 27.4,23.3 30.5,35 20,28.5 9.5,35 12.6,23.3 3.4,15.6 15.3,15" fill="none" stroke="${c}" stroke-width="2"/></svg>`;
+  if (shape === 'ring' || shape === 'circle') return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12" fill="none" stroke="${c}" stroke-width="2.5"/></svg>`;
+  if (shape === 'hex') return `<svg viewBox="0 0 40 40"><polygon points="20,5 33,12.5 33,27.5 20,35 7,27.5 7,12.5" fill="none" stroke="${c}" stroke-width="2"/></svg>`;
+  if (shape === 'square') return `<svg viewBox="0 0 40 40"><polygon points="12,8 32,8 32,28 12,28" fill="none" stroke="${c}" stroke-width="2" transform="rotate(12 20 20)"/></svg>`;
+  if (shape === 'diamond') return `<svg viewBox="0 0 40 40"><polygon points="20,6 34,20 20,34 6,20" fill="none" stroke="${c}" stroke-width="2"/></svg>`;
+  return `<svg viewBox="0 0 40 40"><polygon points="20,6 35,32 5,32" fill="none" stroke="${c}" stroke-width="2"/></svg>`;
+}
+
+function updateHandUI() {
+  const el = $('hand'); if (!el) return;
+  el.innerHTML = '';
+  G.hand.forEach((card, i) => {
+    const div = document.createElement('div');
+    div.className = 'card' + (G.selected === i ? ' selected' : '') + (G.energy + 0.001 < card.cost ? ' unaffordable' : '');
+    div.style.borderColor = G.selected === i ? (card.accent || '#8df3ff') : 'rgba(120,160,200,0.35)';
+    const rc = { common: '#8fa8c9', uncommon: '#67f5ff', rare: '#b28dff' }[card.rarity] || '#8fa8c9';
+    const rl = DATA.rarity_label[card.rarity] || '普';
+    div.innerHTML = `<div class="cost">${card.cost}</div><div class="cicon">${shapeSvg(card.shape, card.accent)}</div><div class="cname">${card.name}</div><div class="cline" style="color:${rc}">${card.line} <span class="rar">${rl}</span></div><div class="cdesc">${String(card.desc).replace(/\n/g, '<br>')}</div><div class="ckey">[${i + 1}]</div>`;
+    div.onclick = () => { if (G.screen === 'play') { selectCard(i); } };
+    el.appendChild(div);
+  });
+}
+
+function updateHUD() {
+  if (!G.player) return;
+  $('hpFill').style.width = clamp(G.hp / G.maxHp * 100, 0, 100) + '%';
+  $('hpText').textContent = Math.ceil(G.hp) + ' / ' + Math.ceil(G.maxHp);
+  $('waveText').textContent = 'WAVE ' + String(G.wave + 1).padStart(2, '0') + ' / 08';
+  $('waveName').textContent = DATA.waves[G.wave] ? DATA.waves[G.wave].name : '';
+  $('diffText').textContent = DIFFS[G.diff] + ' · ' + (G.mode === 'endless' ? '无尽' : '生存');
+  $('levelText').textContent = 'Lv.' + G.level;
+  $('xpFill').style.width = clamp(G.xp / G.xpNext * 100, 0, 100) + '%';
+  $('timeText').textContent = fmtTime(G.time);
+  $('killText').textContent = '击杀 ' + G.kills;
+  $('enemyText').textContent = '敌人 ' + G.enemies.length;
+  $('curText').textContent = G.currency;
+  // energy pips
+  const ep = $('energyPips');
+  let pips = '';
+  const n = Math.ceil(G.maxEnergy);
+  for (let i = 0; i < n; i++) { const filled = G.energy >= i + 0.5; pips += `<span class="pip${filled ? ' on' : ''}"></span>`; }
+  ep.innerHTML = pips;
+  $('energyText').textContent = G.energy.toFixed(1) + ' / ' + G.maxEnergy;
+  // selected card affordability refresh
+  const cards = $('hand').children;
+  for (let i = 0; i < cards.length; i++) { const c = cards[i], card = G.hand[i]; if (!card) continue; c.classList.toggle('unaffordable', G.energy + 0.001 < card.cost); }
+  // boss bar
+  const bb = $('bossBar');
+  if (G.boss) { bb.style.display = 'block'; $('bossName').textContent = G.boss.name + (G.boss.phase === 2 ? ' · 第二阶段' : ''); $('bossFill').style.width = clamp(G.boss.hp / G.boss.maxHp * 100, 0, 100) + '%'; }
+  else bb.style.display = 'none';
+}
+
+function hideAllOverlays() {
+  for (const id of ['overlay', 'endScreen', 'pauseScreen', 'titleScreen', 'selectScreen', 'panel']) $(id).style.display = 'none';
+  $('hud').style.display = 'none';
+}
+
+function showTitle() {
+  hideAllOverlays(); G.screen = 'title'; $('titleScreen').style.display = 'flex';
+  if (window.innerWidth) updateSelectedModeLabel();
+}
+function updateSelectedModeLabel() {
+  $('diffBtn').textContent = '难度：' + DIFFS[G.diff];
+  $('diffBtn2').textContent = '难度：' + DIFFS[G.diff];
+}
+function showSelect() {
+  hideAllOverlays(); G.screen = 'select'; $('selectScreen').style.display = 'flex';
+  updateSelectedModeLabel();
+  document.querySelectorAll('.modeCard').forEach(el => el.classList.toggle('active', el.dataset.mode === G.mode));
+}
+function showRewardUI() {
+  $('overlay').style.display = 'flex';
+  $('overlayTitle').textContent = '回旋奖励 · 选择一张卡牌';
+  $('overlaySub').textContent = `第 ${G.wave + 1} 波清除 · 选择会加入本局卡组`;
+  const box = $('overlayChoices'); box.innerHTML = ''; box.className = 'choices cards';
+  for (const id of G.rewardChoices) {
+    const card = DATA.cards[id]; if (!card) continue;
+    const d = document.createElement('div'); d.className = 'card big';
+    const rc = { common: '#8fa8c9', uncommon: '#67f5ff', rare: '#b28dff' }[card.rarity] || '#8fa8c9';
+    d.innerHTML = `<div class="cost">${card.cost}</div><div class="cicon">${shapeSvg(card.shape, card.accent)}</div><div class="cname">${card.name}</div><div class="cline" style="color:${rc}">${card.line} · ${DATA.rarity_label[card.rarity] || ''}</div><div class="cdesc">${String(card.desc).replace(/\n/g, '<br>')}</div>`;
+    d.onclick = () => chooseReward(id);
+    box.appendChild(d);
+  }
+}
+function showLevelupUI() {
+  $('overlay').style.display = 'flex';
+  $('overlayTitle').textContent = '升级三选一';
+  $('overlaySub').textContent = `Lv.${G.level} → Lv.${G.level + 1}`;
+  const box = $('overlayChoices'); box.innerHTML = ''; box.className = 'choices upgrades';
+  for (const u of G.levelChoices) {
+    const d = document.createElement('div'); d.className = 'upg';
+    d.style.borderColor = u.color || '#8df3ff';
+    d.innerHTML = `<div class="uname">${u.name}</div><div class="udesc">${u.desc}</div>`;
+    d.onclick = () => chooseUpgrade(u);
+    box.appendChild(d);
+  }
+}
+
+// ============ input ============
+canvas.addEventListener('mousemove', (ev) => { const w = toWorld(ev.clientX, ev.clientY); G.mouse.x = w.x; G.mouse.y = w.y; });
+canvas.addEventListener('mousedown', (ev) => {
+  if (G.screen !== 'play' || ev.button !== 0) return;
+  const w = toWorld(ev.clientX, ev.clientY); G.mouse.x = w.x; G.mouse.y = w.y;
+  if (w.x < ARENA.x || w.x > ARENA.x + ARENA.w || w.y < ARENA.y || w.y > ARENA.y + ARENA.h) return;
+  if (G.selected >= 0) { playCardAt(G.selected, w.x, w.y); }
+});
+canvas.addEventListener('contextmenu', (ev) => { ev.preventDefault(); G.selected = -1; updateHandUI(); });
+
+$('startBtn').onclick = () => showSelect();
+$('diffBtn').onclick = () => { G.diff = (G.diff + 1) % DIFFS.length; updateSelectedModeLabel(); };
+$('diffBtn2').onclick = () => { G.diff = (G.diff + 1) % DIFFS.length; updateSelectedModeLabel(); };
+$('quitTitleBtn').onclick = () => { try { window.close(); } catch (e) {} };
+document.querySelectorAll('.modeCard').forEach(el => { el.onclick = () => { G.mode = el.dataset.mode; document.querySelectorAll('.modeCard').forEach(x => x.classList.toggle('active', x === el)); }; });
+$('confirmModeBtn').onclick = () => openRunSetup(G.mode, G.diff);
+$('backTitleBtn').onclick = () => showTitle();
+$('retryBtn').onclick = () => { $('endScreen').style.display = 'none'; startRun(G.mode, G.diff); };
+$('backTitleBtn2').onclick = () => { $('endScreen').style.display = 'none'; showTitle(); };
+$('resumeBtn').onclick = () => togglePause();
+$('quitPauseBtn').onclick = () => { $('pauseScreen').style.display = 'none'; showTitle(); };
+$('endScreen').style.display = 'none';
+
+// ============ boot ============
+resize(); showTitle(); updateHandUI();
+if (typeof initV7UI === 'function') initV7UI();
+let lastTs = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+  lastTs = ts;
+  if (G.screen === 'play') update(dt);
+  else if (G.shake) { G.shake.t -= dt; if (G.shake.t <= 0) G.shake = null; }
+  render();
+  updateHUD();
+}
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
